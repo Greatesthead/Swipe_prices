@@ -18,12 +18,21 @@ from bs4 import BeautifulSoup
 
 # ---- 1. YOUR PRODUCT LIST (matched by hand) -------------------------------
 PRODUCTS = {
+    "fresh-fri-10l": {
+        "name": "Fresh Fri Cooking Oil",
+        "size": 10,
+        "unit": "L",
+        "sellers": {
+            "Quickmart": "https://www.quickmart.co.ke/fresh-fri-vegetable-cooking-oil-10l-41",
+            "Foodplus": "https://foodplus.co.ke/fresh-fri-10l-cooking-oil.html",
+        },
+    },
     "fresh-fri-20l": {
         "name": "Fresh Fri Cooking Oil",
         "size": 20,
         "unit": "L",
         "sellers": {
-            "Carrefour": "https://www.carrefour.ke/mafken/en/frying-oil/fresh-fri-cooking-oil-20l/p/67119",
+            # Carrefour times out from cloud servers, so it is left out for now.
             "Naivas": "https://www.naivas.online/fresh-fri-vegetable-cooking-oil-20l",
         },
     },
@@ -71,7 +80,8 @@ def price_from_jsonld(soup, html):
 
 def price_from_meta(soup, html):
     for prop in ("product:price:amount", "og:price:amount"):
-        tag = soup.find("meta", attrs={"property": prop})
+        tag = (soup.find("meta", attrs={"property": prop})
+               or soup.find("meta", attrs={"name": prop}))
         if tag and tag.get("content"):
             return float(tag["content"].replace(",", ""))
     return None
