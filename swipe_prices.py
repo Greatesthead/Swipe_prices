@@ -155,6 +155,25 @@ def save(db, key, p, seller, url, price):
     db.execute("INSERT INTO price_history VALUES (?,?,?,?)", (key, seller, price, now))
 
 
+def export_json(db, path="prices.json"):
+    """Save the latest prices to a file the swipe page can read."""
+    products = []
+    for key, name, size, unit in db.execute("SELECT key,name,size,unit FROM product"):
+        offers = [
+            {"seller": sel, "price": price, "url": url, "updated_at": upd}
+            for sel, price, url, upd in db.execute(
+                "SELECT seller,price,url,updated_at FROM offer WHERE product_key=? ORDER BY price",
+                (key,))
+        ]
+        if offers:
+            products.append({"key": key, "name": name, "size": size, "unit": unit,
+                             "offers": offers})
+    data = {"updated_at": datetime.now(timezone.utc).isoformat(), "products": products}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    print(f"\nSaved {len(products)} products to {path}")
+
+
 def run():
     db = sqlite3.connect(DB_FILE)
     db.executescript(SCHEMA)
@@ -178,6 +197,7 @@ def run():
                 print(f"WARN {seller} / {key}: no price found, page saved to {path}")
             time.sleep(DELAY_SECONDS)
     db.commit()
+    export_json(db)
 
     print("\n--- Swipe cards (products with 2+ sellers, cheapest first) ---")
     keys = [r[0] for r in db.execute(
