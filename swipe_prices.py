@@ -23,7 +23,8 @@ PRODUCTS = {
         "size": 10,
         "unit": "L",
         "sellers": {
-            "Quickmart": "https://www.quickmart.co.ke/fresh-fri-vegetable-cooking-oil-10l-41",
+            # Quickmart blocks automated visitors (bot check), so it is left out.
+            "Naivas": "https://www.naivas.online/fresh-fri-vegetable-cooking-oil-10l",
             "Foodplus": "https://foodplus.co.ke/fresh-fri-10l-cooking-oil.html",
         },
     },
