@@ -19,25 +19,47 @@ from bs4 import BeautifulSoup
 # ---- 1. YOUR PRODUCT LIST (matched by hand) -------------------------------
 PRODUCTS = {
     "fresh-fri-10l": {
-        "name": "Fresh Fri Cooking Oil",
-        "size": 10,
-        "unit": "L",
+        "name": "Fresh Fri Cooking Oil", "size": 10, "unit": "L",
         "sellers": {
-            # Quickmart blocks automated visitors (bot check), so it is left out.
             "Naivas": "https://www.naivas.online/fresh-fri-vegetable-cooking-oil-10l",
             "Foodplus": "https://foodplus.co.ke/fresh-fri-10l-cooking-oil.html",
         },
     },
-    "fresh-fri-20l": {
-        "name": "Fresh Fri Cooking Oil",
-        "size": 20,
-        "unit": "L",
+    "brookside-dairy-best-500ml": {
+        "name": "Brookside Dairy Best Milk", "size": 0.5, "unit": "L",
         "sellers": {
-            # Carrefour times out from cloud servers, so it is left out for now.
-            "Naivas": "https://www.naivas.online/fresh-fri-vegetable-cooking-oil-20l",
+            "Naivas": "https://www.naivas.online/brookside-dairy-best-milk-500ml",
+            "Foodplus": "https://foodplus.co.ke/brookside-500ml-dairy-best-milk-pouch.html",
         },
     },
-    # Add more products here, same shape as above.
+    "soko-maize-meal-10kg": {
+        "name": "Soko Maize Meal", "size": 10, "unit": "kg",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/soko-maize-meal-10kg",
+            "Foodplus": "https://foodplus.co.ke/soko-10kg-maize-meal.html",
+        },
+    },
+    "dove-cotton-wool-400g": {
+        "name": "Dove Cotton Wool 400g", "size": 1, "unit": "pack",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/dove-cotton-wool-400g",
+            "Foodplus": "https://foodplus.co.ke/dove-400g-cotton-wool.html",
+        },
+    },
+    "mika-dry-iron-mdir562": {
+        "name": "Mika Dry Iron 1200W MDIR562", "size": 1, "unit": "pc",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/mika-dry-iron-crmc-1200w-mdir562",
+            "Foodplus": "https://foodplus.co.ke/mika-mdir562-dry-iron-ceramic-plate.html",
+        },
+    },
+    # Single-store products so far (need a matching link from the other store):
+    #  Naivas only:   Ndovu Maize Meal 2kg, Mt Kenya UHT Milk 500ml, Menengai
+    #                 Cream Bar 800g, Coca-Cola 2L, Ajab Home Baking Flour 2kg,
+    #                 Sunrice Basmati 5kg, Brookside Butter SALTED 500g,
+    #                 Dormans DECAF Instant 100g, Fresh Fri 20L
+    #  Foodplus only: Soko Maize Meal 2kg, Brookside Butter UNSALTED 500g,
+    #                 Coca-Cola ZERO 2L, Dormans Instant Coffee 100g
 }
 
 HEADERS = {"User-Agent": "SwipePricesBot/0.2 (contact: you@example.com)"}
