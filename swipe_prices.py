@@ -1,11 +1,14 @@
-"""Starter: database + price scraper for a swipe-to-decide app.
+"""Swipe-to-decide price collector (v2).
 
 Run:  python swipe_prices.py
 Needs: pip install requests beautifulsoup4
-Edit STORES below with real product URLs. Check each site's terms and
-robots.txt first, and keep the request rate low.
+
+Add products to PRODUCTS: same product + same size, one link per store.
+Check each site's terms and robots.txt, and keep the request rate low.
 """
 import json
+import os
+import re
 import sqlite3
 import time
 from datetime import datetime, timezone
@@ -13,109 +16,147 @@ from datetime import datetime, timezone
 import requests
 from bs4 import BeautifulSoup
 
+# ---- 1. YOUR PRODUCT LIST (matched by hand) -------------------------------
+PRODUCTS = {
+    "fresh-fri-20l": {
+        "name": "Fresh Fri Cooking Oil",
+        "size": 20,
+        "unit": "L",
+        "sellers": {
+            "Carrefour": "https://www.carrefour.ke/mafken/en/frying-oil/fresh-fri-cooking-oil-20l/p/67119",
+            "Naivas": "https://www.naivas.online/fresh-fri-vegetable-cooking-oil-20l",
+        },
+    },
+    # Add more products here, same shape as above.
+}
+
+HEADERS = {"User-Agent": "SwipePricesBot/0.2 (contact: you@example.com)"}
+DB_FILE = "swipe.db"
+DELAY_SECONDS = 5
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS product (
-  id INTEGER PRIMARY KEY,
-  barcode TEXT UNIQUE,          -- GTIN/EAN, the key for matching across stores
-  name TEXT, brand TEXT, size TEXT, category TEXT, image_url TEXT
+  key TEXT PRIMARY KEY, name TEXT, size REAL, unit TEXT
 );
-CREATE TABLE IF NOT EXISTS seller (
-  id INTEGER PRIMARY KEY, name TEXT UNIQUE, base_url TEXT
+CREATE TABLE IF NOT EXISTS offer (          -- latest price per product+seller
+  product_key TEXT, seller TEXT, url TEXT, price REAL, updated_at TEXT,
+  PRIMARY KEY (product_key, seller)
 );
-CREATE TABLE IF NOT EXISTS offer (        -- latest price per product+seller
-  product_id INTEGER, seller_id INTEGER, url TEXT,
-  price REAL, currency TEXT, in_stock INTEGER, updated_at TEXT,
-  PRIMARY KEY (product_id, seller_id)
+CREATE TABLE IF NOT EXISTS price_history (  -- every scrape, for trends/alerts
+  product_key TEXT, seller TEXT, price REAL, seen_at TEXT
 );
-CREATE TABLE IF NOT EXISTS price_history ( -- every scrape, for trends/alerts
-  product_id INTEGER, seller_id INTEGER, price REAL, seen_at TEXT
-);
-CREATE TABLE IF NOT EXISTS swipe (         -- the user's choices
-  user_id TEXT, product_id INTEGER, chosen_seller_id INTEGER, swiped_at TEXT
+CREATE TABLE IF NOT EXISTS swipe (          -- user choices (used by the app later)
+  user_id TEXT, product_key TEXT, chosen_seller TEXT, swiped_at TEXT
 );
 """
 
-# seller name -> list of public product page URLs (fill these in)
-STORES = {
-    "ExampleStoreA": ["https://example.com/product/1"],
-    "ExampleStoreB": ["https://example.org/product/1"],
-}
 
-HEADERS = {"User-Agent": "SwipePricesBot/0.1 (contact: you@example.com)"}
-
-
-def parse_product(html):
-    """Pull product data from schema.org JSON-LD, which many stores embed."""
-    soup = BeautifulSoup(html, "html.parser")
+# ---- 2. PRICE READERS (tried in order until one works) ---------------------
+def price_from_jsonld(soup, html):
     for tag in soup.find_all("script", type="application/ld+json"):
         try:
             data = json.loads(tag.string or "")
         except json.JSONDecodeError:
             continue
         for item in data if isinstance(data, list) else [data]:
-            if item.get("@type") != "Product":
+            if not isinstance(item, dict):
                 continue
-            offer = item.get("offers") or {}
-            if isinstance(offer, list):
-                offer = offer[0] if offer else {}
-            if "price" not in offer:
-                continue
-            return {
-                "barcode": item.get("gtin13") or item.get("gtin") or item.get("sku"),
-                "name": item.get("name"),
-                "brand": (item.get("brand") or {}).get("name")
-                if isinstance(item.get("brand"), dict) else item.get("brand"),
-                "image": item["image"][0] if isinstance(item.get("image"), list)
-                else item.get("image"),
-                "price": float(offer["price"]),
-                "currency": offer.get("priceCurrency", "KES"),
-                "in_stock": "InStock" in str(offer.get("availability", "")),
-            }
+            offers = item.get("offers")
+            if isinstance(offers, list):
+                offers = offers[0] if offers else None
+            if isinstance(offers, dict) and "price" in offers:
+                return float(str(offers["price"]).replace(",", ""))
     return None
 
 
-def save(db, seller, url, p):
+def price_from_meta(soup, html):
+    for prop in ("product:price:amount", "og:price:amount"):
+        tag = soup.find("meta", attrs={"property": prop})
+        if tag and tag.get("content"):
+            return float(tag["content"].replace(",", ""))
+    return None
+
+
+def price_from_text(soup, html):
+    """Last resort: first 'KES 1,234' in the visible page text."""
+    text = soup.get_text(" ", strip=True)
+    m = re.search(r"KES\s*([\d,]+(?:\.\d+)?)", text)
+    return float(m.group(1).replace(",", "")) if m else None
+
+
+# Per-store order; edit if one method keeps failing for a store.
+READERS = {
+    "Carrefour": [price_from_jsonld, price_from_meta, price_from_text],
+    "Naivas": [price_from_jsonld, price_from_meta, price_from_text],
+}
+DEFAULT_READERS = [price_from_jsonld, price_from_meta, price_from_text]
+
+
+def read_price(seller, html):
+    soup = BeautifulSoup(html, "html.parser")
+    for reader in READERS.get(seller, DEFAULT_READERS):
+        try:
+            price = reader(soup, html)
+        except (ValueError, TypeError):
+            price = None
+        if price and price > 0:
+            return price, reader.__name__
+    return None, None
+
+
+# ---- 3. SAVE + RUN ----------------------------------------------------------
+def save(db, key, p, seller, url, price):
     now = datetime.now(timezone.utc).isoformat()
-    db.execute("INSERT OR IGNORE INTO seller(name) VALUES (?)", (seller,))
-    sid = db.execute("SELECT id FROM seller WHERE name=?", (seller,)).fetchone()[0]
+    prev = db.execute(
+        "SELECT price FROM offer WHERE product_key=? AND seller=?", (key, seller)
+    ).fetchone()
+    if prev and abs(price - prev[0]) / prev[0] > 0.5:
+        print(f"     CHECK: price jumped {prev[0]} -> {price}")
     db.execute(
-        "INSERT OR IGNORE INTO product(barcode,name,brand,image_url) VALUES (?,?,?,?)",
-        (p["barcode"], p["name"], p["brand"], p["image"]),
+        "INSERT OR REPLACE INTO product VALUES (?,?,?,?)",
+        (key, p["name"], p["size"], p["unit"]),
     )
-    pid = db.execute("SELECT id FROM product WHERE barcode=?", (p["barcode"],)).fetchone()[0]
     db.execute(
-        "INSERT OR REPLACE INTO offer VALUES (?,?,?,?,?,?,?)",
-        (pid, sid, url, p["price"], p["currency"], int(p["in_stock"]), now),
+        "INSERT OR REPLACE INTO offer VALUES (?,?,?,?,?)", (key, seller, url, price, now)
     )
-    db.execute("INSERT INTO price_history VALUES (?,?,?,?)", (pid, sid, p["price"], now))
+    db.execute("INSERT INTO price_history VALUES (?,?,?,?)", (key, seller, price, now))
 
 
 def run():
-    db = sqlite3.connect("prices.db")
+    db = sqlite3.connect(DB_FILE)
     db.executescript(SCHEMA)
-    for seller, urls in STORES.items():
-        for url in urls:
+    os.makedirs("debug", exist_ok=True)
+
+    for key, p in PRODUCTS.items():
+        for seller, url in p["sellers"].items():
             try:
-                html = requests.get(url, headers=HEADERS, timeout=15).text
-                p = parse_product(html)
-                if p and p["barcode"]:
-                    save(db, seller, url, p)
-                    print(f"OK   {seller}: {p['name']} {p['price']}")
-                else:
-                    print(f"WARN {seller}: no product data at {url}")  # layout change?
+                html = requests.get(url, headers=HEADERS, timeout=20).text
             except requests.RequestException as e:
-                print(f"FAIL {seller}: {url} ({e})")
-            time.sleep(5)  # be polite
+                print(f"FAIL {seller} / {key}: {e}")
+                continue
+            price, method = read_price(seller, html)
+            if price:
+                save(db, key, p, seller, url, price)
+                print(f"OK   {seller} / {key}: KES {price:,.0f} (via {method})")
+            else:
+                path = f"debug/{seller}_{key}.html"
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(html)
+                print(f"WARN {seller} / {key}: no price found, page saved to {path}")
+            time.sleep(DELAY_SECONDS)
     db.commit()
 
-    # Cards for the app: products sold by 2+ sellers, cheapest first
-    rows = db.execute("""
-        SELECT p.name, s.name, o.price FROM offer o
-        JOIN product p ON p.id=o.product_id JOIN seller s ON s.id=o.seller_id
-        WHERE o.product_id IN (SELECT product_id FROM offer GROUP BY product_id HAVING COUNT(*)>=2)
-        ORDER BY p.name, o.price""").fetchall()
-    for r in rows:
-        print(r)
+    print("\n--- Swipe cards (products with 2+ sellers, cheapest first) ---")
+    keys = [r[0] for r in db.execute(
+        "SELECT product_key FROM offer GROUP BY product_key HAVING COUNT(*)>=2")]
+    for key in keys:
+        name, size, unit = db.execute(
+            "SELECT name,size,unit FROM product WHERE key=?", (key,)).fetchone()
+        print(f"{name} {size:g}{unit}")
+        for seller, price in db.execute(
+            "SELECT seller,price FROM offer WHERE product_key=? ORDER BY price", (key,)):
+            print(f"  {seller:<10} KES {price:>8,.0f}   ({price / size:,.0f} per {unit})")
+    db.close()
 
 
 if __name__ == "__main__":
