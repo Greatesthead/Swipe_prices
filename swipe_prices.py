@@ -6,6 +6,7 @@ Needs: pip install requests beautifulsoup4
 Add products to PRODUCTS: same product + same size, one link per store.
 Check each site's terms and robots.txt, and keep the request rate low.
 """
+import hashlib
 import json
 import os
 import re
@@ -578,8 +579,9 @@ def collect_catalog(db):
     pairs = 0
     for c in clusters:
         first = next(iter(c["items"].values()))
-        slug = "-".join(sorted(c["words"]))[:60] + f"-{c['size']:g}{c['unit']}"
-        key = "auto-" + slug
+        slug = "-".join(sorted(c["words"]))[:50] + f"-{c['size']:g}{c['unit']}"
+        urls = "|".join(sorted(it[1] for it in c["items"].values()))
+        key = f"auto-{slug}-{hashlib.sha1(urls.encode()).hexdigest()[:6]}"  # unique per product
         p = {"name": nice_name(first[0]), "size": c["size"], "unit": c["unit"]}
         for store, (name, url, price, image) in c["items"].items():
             save(db, key, p, store, url, price)
