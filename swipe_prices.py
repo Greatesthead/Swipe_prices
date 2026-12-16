@@ -366,34 +366,50 @@ def save(db, key, p, seller, url, price):
     db.execute("INSERT INTO price_history VALUES (?,?,?,?)", (key, seller, price, now))
 
 
-SKIP_WORDS = ("add", "cart", "buy", "view", "off", "sale", "new", "out of stock",
-              "shop", "login", "wishlist", "compare", "kes", "ksh")
+NOISE_LINK = re.compile(r"(add|buy|view|shop|login|compare|wishlist|quick)\b", re.I)
+NOISE_TEXT = re.compile(
+    r"((add|buy|view|shop|login|compare|wishlist|quick|select|special|regular|price|"
+    r"out of stock|kes|ksh)\b|\d+\s*days?\b|(new|sale|off|hot|promo|\d+%\s*off)\s*$)", re.I)
 
 
 def card_name(node, link_text):
     """Best guess at the product name inside a card."""
-    if len(link_text) >= 6:
+    if len(link_text) >= 6 and not NOISE_LINK.match(link_text):
         return link_text
+    for a in node.find_all("a", href=True):          # a link that carries the name
+        t = a.get_text(" ", strip=True)
+        if len(t) >= 6 and not NOISE_LINK.match(t) and not PRICE_RE.search(t):
+            return t
     best = ""
-    for t in node.stripped_strings:
-        low = t.lower()
-        if len(t) < 6 or re.fullmatch(r"[\d,.\s%]+", t):
-            continue
-        if low.startswith(SKIP_WORDS) or low in SKIP_WORDS:
+    for t in node.stripped_strings:                   # else the longest plain line
+        if (len(t) < 6 or re.fullmatch(r"[\d,.\s%]+", t) or NOISE_TEXT.match(t)
+                or PRICE_RE.search(t)):
             continue
         if len(t) > len(best):
             best = t
     return best
 
 
+PRICE_RE = re.compile(
+    r"(?:(?:KES|KSh)\s*([\d,]+(?:\.\d+)?))|(?:([\d,]+(?:\.\d+)?)\s*(?:KES|KSh))", re.I)
+BAD_LINKS = ("wishlist", "compare", "cart", "checkout", "login", "account")
+
+
 def read_listing(html, base_url):
     """Find product cards on a search/category page: [(name, url, price), ...].
-    A card is the smallest block around a link that also holds a KES price."""
+    A card is the smallest block around a link that also holds a price.
+    Handles 'KES 350' (Naivas) and '450.00 KSh' (Foodplus); the first price in a
+    card is the current one, so sale prices win over the crossed-out old price."""
     soup = BeautifulSoup(html, "html.parser")
     found = {}
     for a in soup.find_all("a", href=True):
         href = a["href"]
+        link_text = a.get_text(" ", strip=True)
         if href.startswith(("#", "javascript", "mailto", "tel")):
+            continue
+        if any(w in href.lower() for w in BAD_LINKS):
+            continue
+        if link_text and NOISE_LINK.match(link_text):
             continue
         url = urljoin(base_url, href).split("#")[0]
         node = a
@@ -402,13 +418,18 @@ def read_listing(html, base_url):
             if node is None:
                 break
             text = node.get_text(" ", strip=True)
-            m = re.search(r"(?:KES|KSh)\s*([\d,]+(?:\.\d+)?)", text, re.I)
+            m = PRICE_RE.search(text)
             if m:
-                if (len(text) < 500 and len(node.find_all("a")) <= 3
-                        and len(re.findall(r"KES|KSh", text, re.I)) <= 3):
-                    name = card_name(node, a.get_text(" ", strip=True))
+                links = {urljoin(base_url, x["href"]).split("#")[0]
+                         for x in node.find_all("a", href=True)
+                         if not x["href"].startswith(("#", "javascript", "mailto", "tel"))
+                         and not any(w in x["href"].lower() for w in BAD_LINKS)}
+                if (len(text) < 600 and len(links) <= 2
+                        and len(PRICE_RE.findall(text)) <= 4):
+                    name = card_name(node, link_text)
                     if name:
-                        found.setdefault(url, (name, url, float(m.group(1).replace(",", ""))))
+                        price = float((m.group(1) or m.group(2)).replace(",", ""))
+                        found.setdefault(url, (name, url, price))
                 break
     return list(found.values())
 
