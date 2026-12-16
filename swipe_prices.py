@@ -390,6 +390,19 @@ def card_name(node, link_text):
     return best
 
 
+def card_image(node, base_url):
+    """First real picture inside a product card (skips lazy-load placeholders)."""
+    for img in node.find_all("img"):
+        for attr in ("src", "data-src", "data-lazy-src", "data-original"):
+            v = img.get(attr)
+            if v and not v.startswith("data:"):
+                return urljoin(base_url, v)
+        v = (img.get("srcset") or "").split(" ")[0]
+        if v and not v.startswith("data:"):
+            return urljoin(base_url, v)
+    return None
+
+
 PRICE_RE = re.compile(
     r"(?:(?:KES|KSh)\s*([\d,]+(?:\.\d+)?))|(?:([\d,]+(?:\.\d+)?)\s*(?:KES|KSh))", re.I)
 BAD_LINKS = ("wishlist", "compare", "cart", "checkout", "login", "account")
@@ -429,7 +442,8 @@ def read_listing(html, base_url):
                     name = card_name(node, link_text)
                     if name:
                         price = float((m.group(1) or m.group(2)).replace(",", ""))
-                        found.setdefault(url, (name, url, price))
+                        found.setdefault(url, (" ".join(name.split()), url, price,
+                                               card_image(node, base_url)))
                 break
     return list(found.values())
 
@@ -443,8 +457,8 @@ def probe(url):
     items = read_listing(r.text, url)
     print(f"status {r.status_code}, {len(r.text):,} bytes, KES mentions: {len(re.findall('KES', r.text))}")
     print(f"products found: {len(items)}")
-    for name, link, price in items[:10]:
-        print(f"  {price:>8,.0f}  {name[:45]}")
+    for name, link, price, image in items[:10]:
+        print(f"  {price:>8,.0f}  {name[:45]}  {'[img]' if image else ''}")
 
 
 def export_json(db, path="prices.json"):
@@ -467,6 +481,113 @@ def export_json(db, path="prices.json"):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
     print(f"\nSaved {len(products)} products to {path}")
+
+
+# ---- 4. CATALOG: collect many products from search pages ------------------
+SEARCH_TERMS = ["cooking oil", "milk", "sugar", "maize flour", "wheat flour", "rice",
+                "tea", "bread", "butter", "juice", "soda", "water", "soap",
+                "toothpaste", "detergent", "vaseline"]
+SEARCH_URLS = {
+    "Naivas": "https://www.naivas.online/search?q={q}",
+    "Foodplus": "https://foodplus.co.ke/catalogsearch/result/?q={q}",
+}
+EXTRA_LISTINGS = [("Foodplus", "https://foodplus.co.ke/vaseline")]
+
+STOP = {"the", "and", "of", "with", "pack", "pk", "btl", "bottle", "pouch", "pet",
+        "tin", "lotion", "milk", "drink", "icon"}
+SYN = {"orig": "original", "decaffenated": "decaffeinated", "ltr": "l", "ltrs": "l"}
+SIZE_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(ml|ltrs?|litres?|liters?|l|kgs?|kilograms?|gms?|grams?|g)\b", re.I)
+
+
+def parse_name(name):
+    """-> (size, unit, words). Sizes become litres or kg when possible."""
+    m = SIZE_RE.search(name)
+    size, unit = 1.0, "pc"
+    if m:
+        v, u = float(m.group(1)), m.group(2).lower()
+        if u == "ml":
+            size, unit = v / 1000, "L"
+        elif u.startswith(("l", "li")):
+            size, unit = v, "L"
+        elif u.startswith("k"):
+            size, unit = v, "kg"
+        else:
+            size, unit = v / 1000, "kg"
+    rest = SIZE_RE.sub(" ", name).lower()
+    words = {SYN.get(w, w) for w in re.findall(r"[a-z0-9]+", rest)}
+    words = {w for w in words if len(w) > 1 and w not in STOP}
+    return round(size, 4), unit, words
+
+
+def similarity(a, b):
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+def pair_up(per_store):
+    """per_store: {store: [(name,url,price,image), ...]} -> list of clusters
+    {store: item}. Items join a cluster only on the same size and a very close
+    name (80%+ of words shared); we prefer missing a pair over a wrong pair."""
+    clusters = []
+    for store, items in per_store.items():
+        for item in items:
+            size, unit, words = parse_name(item[0])
+            best, best_score = None, 0.0
+            for c in clusters:
+                if store in c["items"]:
+                    continue
+                if (c["size"], c["unit"]) != (size, unit):
+                    continue
+                sc = similarity(words, c["words"])
+                if sc >= 0.8 and len(words & c["words"]) >= 2 and sc > best_score:
+                    best, best_score = c, sc
+            if best:
+                best["items"][store] = item
+            else:
+                clusters.append({"size": size, "unit": unit, "words": words,
+                                 "items": {store: item}})
+    return clusters
+
+
+def nice_name(name):
+    name = " ".join(name.split())
+    return name.title() if name.isupper() else name
+
+
+def collect_catalog(db):
+    manual = {u.split("?")[0].rstrip("/") for p in PRODUCTS.values()
+              for u in p["sellers"].values()}
+    listings = [(st, tpl.format(q=requests.utils.quote(t)))
+                for t in SEARCH_TERMS for st, tpl in SEARCH_URLS.items()]
+    listings += EXTRA_LISTINGS
+    per_store = {}
+    for store, url in listings:
+        try:
+            html = requests.get(url, headers=HEADERS, timeout=30).text
+        except requests.RequestException as e:
+            print(f"FAIL list {store}: {url} ({e})")
+            continue
+        items = read_listing(html, url)
+        print(f"LIST {store}: {len(items):>3} products  {url}")
+        bucket = per_store.setdefault(store, {})
+        for it in items:
+            if it[1].split("?")[0].rstrip("/") not in manual and it[2] > 0:
+                bucket.setdefault(it[1], it)
+        time.sleep(DELAY_SECONDS)
+    clusters = pair_up({st: list(b.values()) for st, b in per_store.items()})
+    pairs = 0
+    for c in clusters:
+        first = next(iter(c["items"].values()))
+        slug = "-".join(sorted(c["words"]))[:60] + f"-{c['size']:g}{c['unit']}"
+        key = "auto-" + slug
+        p = {"name": nice_name(first[0]), "size": c["size"], "unit": c["unit"]}
+        for store, (name, url, price, image) in c["items"].items():
+            save(db, key, p, store, url, price)
+            if image:
+                db.execute("INSERT OR REPLACE INTO product_image VALUES (?,?,?)",
+                           (key, store, image))
+        pairs += len(c["items"]) > 1
+    print(f"Catalog: {len(clusters)} products, {pairs} found at 2+ stores")
 
 
 def run():
@@ -495,6 +616,7 @@ def run():
                     f.write(html)
                 print(f"WARN {seller} / {key}: no price found, page saved to {path}")
             time.sleep(DELAY_SECONDS)
+    collect_catalog(db)
     db.commit()
     export_json(db)
 

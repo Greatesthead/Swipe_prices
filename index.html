@@ -12,6 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-app
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px}
 .wrap{max-width:960px;margin:0 auto}
 h1{font-size:20px;margin:0 0 8px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted)}
 #q{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 main{padding:16px 16px 90px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -46,7 +47,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Grocery Price Compare</h1><input id="q" type="search" placeholder="Search products, e.g. milk, oil" aria-label="Search products"></div></header>
+<header><div class="wrap"><h1>Grocery Price Compare</h1><input id="q" type="search" placeholder="Search products, e.g. milk, oil" aria-label="Search products"><label class="chk"><input type="checkbox" id="multi"> Only products sold at 2+ stores</label></div></header>
 <main class="wrap" id="app">Loading prices…</main>
 <div id="bar"><a class="btn" href="#compare" id="cbtn">Compare</a></div>
 <footer id="note"></footer>
@@ -54,7 +55,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font
 var D=[],sel=[],app=document.getElementById("app"),q=document.getElementById("q");
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function kes(n){return "KES "+Math.round(n).toLocaleString("en-KE")}
-function meas(p){return p.unit==="L"||p.unit==="kg"}
+function meas(p){return (p.unit==="L"||p.unit==="kg")&&p.size>=0.1}
 function size(p){return meas(p)?p.size+" "+p.unit:""}
 function per(p,o){return meas(p)?kes(o.price/p.size)+" per "+p.unit:""}
 function ago(t){var h=Math.round((Date.now()-new Date(t))/36e5);return h<1?"just now":h<48?h+" h ago":Math.round(h/24)+" days ago"}
@@ -63,9 +64,11 @@ function find(k){return D.filter(function(p){return p.key===k})[0]}
 
 function list(){
   var t=q.value.trim().toLowerCase();
-  var items=D.filter(function(p){return p.name.toLowerCase().indexOf(t)>-1});
-  if(!items.length){app.innerHTML="<p>No products match “"+esc(q.value)+"”.</p>";return}
-  app.innerHTML='<div class="grid">'+items.map(function(p){
+  var multi=document.getElementById("multi").checked;
+  var items=D.filter(function(p){return p.name.toLowerCase().indexOf(t)>-1&&(!multi||p.offers.length>1)});
+  items.sort(function(a,b){return (b.offers.length>1)-(a.offers.length>1)||a.name.localeCompare(b.name)});
+  if(!items.length){app.innerHTML="<p>No products match.</p>";return}
+  app.innerHTML='<p class="m">'+items.length+' products</p><div class="grid">'+items.map(function(p){
     var c=p.offers[0],n=p.offers.length;
     return '<article class="card"><a class="pic" href="#p='+esc(p.key)+'">'+pic(p)+'</a><div class="b"><a class="n" href="#p='+esc(p.key)+'">'+esc(p.name)+'</a><div class="s">'+esc(size(p))+'</div><div class="pr">'+kes(c.price)+'</div><div class="m">'+(n>1?'Cheapest at '+esc(c.seller)+' · '+n+' stores':'<span class="pill">Only at '+esc(c.seller)+'</span>')+'</div><label class="cmp"><input type="checkbox" data-k="'+esc(p.key)+'"'+(sel.indexOf(p.key)>-1?" checked":"")+'> Compare</label></div></article>'}).join("")+'</div>';
   app.querySelectorAll("input[data-k]").forEach(function(c){c.onchange=function(){
@@ -104,6 +107,7 @@ function route(){
   bar();
 }
 q.oninput=function(){if(location.hash&&location.hash!=="#")location.hash="";else route()};
+document.getElementById("multi").onchange=function(){if(location.hash&&location.hash!=="#")location.hash="";else route()};
 window.onhashchange=route;
 fetch("prices.json?v="+Date.now()).then(function(r){return r.json()}).then(function(d){
   D=d.products.map(function(p){p.offers.sort(function(a,b){return a.price-b.price});return p});
