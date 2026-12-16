@@ -366,27 +366,49 @@ def save(db, key, p, seller, url, price):
     db.execute("INSERT INTO price_history VALUES (?,?,?,?)", (key, seller, price, now))
 
 
+SKIP_WORDS = ("add", "cart", "buy", "view", "off", "sale", "new", "out of stock",
+              "shop", "login", "wishlist", "compare", "kes", "ksh")
+
+
+def card_name(node, link_text):
+    """Best guess at the product name inside a card."""
+    if len(link_text) >= 6:
+        return link_text
+    best = ""
+    for t in node.stripped_strings:
+        low = t.lower()
+        if len(t) < 6 or re.fullmatch(r"[\d,.\s%]+", t):
+            continue
+        if low.startswith(SKIP_WORDS) or low in SKIP_WORDS:
+            continue
+        if len(t) > len(best):
+            best = t
+    return best
+
+
 def read_listing(html, base_url):
     """Find product cards on a search/category page: [(name, url, price), ...].
     A card is the smallest block around a link that also holds a KES price."""
     soup = BeautifulSoup(html, "html.parser")
     found = {}
     for a in soup.find_all("a", href=True):
-        name = a.get_text(" ", strip=True)
-        if len(name) < 4 or name.lower().startswith(("http", "view", "shop")):
+        href = a["href"]
+        if href.startswith(("#", "javascript", "mailto", "tel")):
             continue
-        url = urljoin(base_url, a["href"]).split("#")[0]
+        url = urljoin(base_url, href).split("#")[0]
         node = a
-        for _ in range(5):
+        for _ in range(6):
             node = node.parent
             if node is None:
                 break
             text = node.get_text(" ", strip=True)
             m = re.search(r"(?:KES|KSh)\s*([\d,]+(?:\.\d+)?)", text, re.I)
             if m:
-                if (len(text) < 400 and len(node.find_all("a")) <= 3
+                if (len(text) < 500 and len(node.find_all("a")) <= 3
                         and len(re.findall(r"KES|KSh", text, re.I)) <= 3):
-                    found.setdefault(url, (name, url, float(m.group(1).replace(",", ""))))
+                    name = card_name(node, a.get_text(" ", strip=True))
+                    if name:
+                        found.setdefault(url, (name, url, float(m.group(1).replace(",", ""))))
                 break
     return list(found.values())
 
