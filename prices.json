@@ -1,0 +1,99 @@
+{
+  "updated_at": "2026-12-16T09:07:23.194173+00:00",
+  "products": [
+    {
+      "key": "fresh-fri-10l",
+      "name": "Fresh Fri Cooking Oil",
+      "size": 10.0,
+      "unit": "L",
+      "offers": [
+        {
+          "seller": "Foodplus",
+          "price": 2915.0,
+          "url": "https://foodplus.co.ke/fresh-fri-10l-cooking-oil.html",
+          "updated_at": "2026-12-16T09:06:28.825538+00:00"
+        },
+        {
+          "seller": "Naivas",
+          "price": 2915.0,
+          "url": "https://www.naivas.online/fresh-fri-vegetable-cooking-oil-10l",
+          "updated_at": "2026-12-16T09:06:22.491336+00:00"
+        }
+      ]
+    },
+    {
+      "key": "brookside-dairy-best-500ml",
+      "name": "Brookside Dairy Best Milk",
+      "size": 0.5,
+      "unit": "L",
+      "offers": [
+        {
+          "seller": "Foodplus",
+          "price": 75.0,
+          "url": "https://foodplus.co.ke/brookside-500ml-dairy-best-milk-pouch.html",
+          "updated_at": "2026-12-16T09:06:41.253953+00:00"
+        },
+        {
+          "seller": "Naivas",
+          "price": 81.0,
+          "url": "https://www.naivas.online/brookside-dairy-best-milk-500ml",
+          "updated_at": "2026-12-16T09:06:34.322383+00:00"
+        }
+      ]
+    },
+    {
+      "key": "soko-maize-meal-10kg",
+      "name": "Soko Maize Meal",
+      "size": 10.0,
+      "unit": "kg",
+      "offers": [
+        {
+          "seller": "Foodplus",
+          "price": 817.0,
+          "url": "https://foodplus.co.ke/soko-10kg-maize-meal.html",
+          "updated_at": "2026-12-16T09:06:54.867338+00:00"
+        },
+        {
+          "seller": "Naivas",
+          "price": 850.0,
+          "url": "https://www.naivas.online/soko-maize-meal-10kg",
+          "updated_at": "2026-12-16T09:06:48.456002+00:00"
+        }
+      ]
+    },
+    {
+      "key": "dove-cotton-wool-400g",
+      "name": "Dove Cotton Wool 400g",
+      "size": 1.0,
+      "unit": "pack",
+      "offers": [
+        {
+          "seller": "Foodplus",
+          "price": 420.0,
+          "url": "https://foodplus.co.ke/dove-400g-cotton-wool.html",
+          "updated_at": "2026-12-16T09:07:06.633289+00:00"
+        },
+        {
+          "seller": "Naivas",
+          "price": 420.0,
+          "url": "https://www.naivas.online/dove-cotton-wool-400g",
+          "updated_at": "2026-12-16T09:07:00.351257+00:00"
+        }
+      ]
+    },
+    {
+      "key": "mika-dry-iron-mdir562",
+      "name": "Mika Dry Iron 1200W MDIR562",
+      "size": 1.0,
+      "unit": "pc",
+      "offers": [
+        {
+          "seller": "Naivas",
+          "price": 2165.0,
+          "url": "https://www.naivas.online/mika-dry-iron-crmc-1200w-mdir562",
+          "updated_at": "2026-12-16T09:07:12.158626+00:00"
+        }
+      ]
+    }
+  ]
+}
