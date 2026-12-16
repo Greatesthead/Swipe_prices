@@ -11,6 +11,7 @@ import os
 import re
 import sqlite3
 import time
+from urllib.parse import urljoin
 from datetime import datetime, timezone
 
 import requests
@@ -77,6 +78,9 @@ CREATE TABLE IF NOT EXISTS offer (          -- latest price per product+seller
 CREATE TABLE IF NOT EXISTS price_history (  -- every scrape, for trends/alerts
   product_key TEXT, seller TEXT, price REAL, seen_at TEXT
 );
+CREATE TABLE IF NOT EXISTS product_image (  -- product picture per store
+  product_key TEXT, seller TEXT, image_url TEXT, PRIMARY KEY (product_key, seller)
+);
 CREATE TABLE IF NOT EXISTS swipe (          -- user choices (used by the app later)
   user_id TEXT, product_key TEXT, chosen_seller TEXT, swiped_at TEXT
 );
@@ -125,6 +129,29 @@ READERS = {
 DEFAULT_READERS = [price_from_jsonld, price_from_meta, price_from_text]
 
 
+def read_image(html, base_url):
+    """Product picture: og:image, twitter:image, or schema.org image."""
+    soup = BeautifulSoup(html, "html.parser")
+    for attrs in ({"property": "og:image"}, {"name": "twitter:image"}):
+        tag = soup.find("meta", attrs=attrs)
+        if tag and tag.get("content"):
+            return urljoin(base_url, tag["content"])
+    for tag in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(tag.string or "")
+        except json.JSONDecodeError:
+            continue
+        for item in data if isinstance(data, list) else [data]:
+            img = item.get("image") if isinstance(item, dict) else None
+            if isinstance(img, list):
+                img = img[0] if img else None
+            if isinstance(img, dict):
+                img = img.get("url")
+            if isinstance(img, str) and img:
+                return urljoin(base_url, img)
+    return None
+
+
 def read_price(seller, html):
     soup = BeautifulSoup(html, "html.parser")
     for reader in READERS.get(seller, DEFAULT_READERS):
@@ -165,9 +192,12 @@ def export_json(db, path="prices.json"):
                 "SELECT seller,price,url,updated_at FROM offer WHERE product_key=? ORDER BY price",
                 (key,))
         ]
+        row = db.execute(
+            "SELECT image_url FROM product_image WHERE product_key=? ORDER BY seller LIMIT 1",
+            (key,)).fetchone()
         if offers:
             products.append({"key": key, "name": name, "size": size, "unit": unit,
-                             "offers": offers})
+                             "image": row[0] if row else None, "offers": offers})
     data = {"updated_at": datetime.now(timezone.utc).isoformat(), "products": products}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
@@ -189,6 +219,10 @@ def run():
             price, method = read_price(seller, html)
             if price:
                 save(db, key, p, seller, url, price)
+                image = read_image(html, url)
+                if image:
+                    db.execute("INSERT OR REPLACE INTO product_image VALUES (?,?,?)",
+                               (key, seller, image))
                 print(f"OK   {seller} / {key}: KES {price:,.0f} (via {method})")
             else:
                 path = f"debug/{seller}_{key}.html"
