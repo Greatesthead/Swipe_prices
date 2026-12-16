@@ -9,6 +9,7 @@ Check each site's terms and robots.txt, and keep the request rate low.
 import json
 import os
 import re
+import sys
 import sqlite3
 import time
 from urllib.parse import urljoin
@@ -26,6 +27,18 @@ PRODUCTS = {
             "Foodplus": "https://foodplus.co.ke/fresh-fri-10l-cooking-oil.html",
         },
     },
+    "fresh-fri-20l": {
+        "name": "Fresh Fri Cooking Oil", "size": 20, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/fresh-fri-vegetable-cooking-oil-20l",
+        },
+    },
+    "rina-vegetable-oil-5l": {
+        "name": "Rina Vegetable Oil", "size": 5, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/rina-vegetable-oil-5l",
+        },
+    },
     "brookside-dairy-best-500ml": {
         "name": "Brookside Dairy Best Milk", "size": 0.5, "unit": "L",
         "sellers": {
@@ -33,11 +46,102 @@ PRODUCTS = {
             "Foodplus": "https://foodplus.co.ke/brookside-500ml-dairy-best-milk-pouch.html",
         },
     },
+    "lato-fino-uht-500ml": {
+        "name": "Lato Fino UHT Milk", "size": 0.5, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/lato-fino-500ml-uht",
+            "Foodplus": "https://foodplus.co.ke/lato-500ml-fino-uht-milk.html",
+        },
+    },
+    "daima-fino-bora-uht-500ml": {
+        "name": "Daima Fino Bora UHT Milk", "size": 0.5, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/daima-uht-fino-bora-500-ml",
+        },
+    },
+    "mt-kenya-uht-500ml": {
+        "name": "Mt Kenya UHT Milk (pouch)", "size": 0.5, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/mtkenya-uht-milk-500ml-pouch",
+        },
+    },
     "soko-maize-meal-10kg": {
         "name": "Soko Maize Meal", "size": 10, "unit": "kg",
         "sellers": {
             "Naivas": "https://www.naivas.online/soko-maize-meal-10kg",
             "Foodplus": "https://foodplus.co.ke/soko-10kg-maize-meal.html",
+        },
+    },
+    "soko-maize-meal-2kg": {
+        "name": "Soko Maize Meal", "size": 2, "unit": "kg",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/soko-2kg-maize-meal.html",
+        },
+    },
+    "ndovu-maize-meal-2kg": {
+        "name": "Ndovu Maize Meal", "size": 2, "unit": "kg",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/ndovu-maize-meal-2kg",
+        },
+    },
+    "lotus-wheat-flour-2kg": {
+        "name": "Lotus Wheat Flour", "size": 2, "unit": "kg",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/lotus-wheat-flour-2kg",
+        },
+    },
+    "ajab-home-baking-flour-2kg": {
+        "name": "Ajab Home Baking Flour", "size": 2, "unit": "kg",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/ajab-home-baking-flour-2kg",
+        },
+    },
+    "sunrice-basmati-5kg": {
+        "name": "Sunrice Basmati Rice", "size": 5, "unit": "kg",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/sunrice-basmati-rice-5kg",
+        },
+    },
+    "brookside-butter-salted-500g": {
+        "name": "Brookside Butter Salted 500g", "size": 0.5, "unit": "kg",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/brookside-butter-salted-500g",
+        },
+    },
+    "brookside-butter-unsalted-500g": {
+        "name": "Brookside Butter Unsalted 500g", "size": 0.5, "unit": "kg",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/brookside-500g-unsalted-butter-42504.html",
+        },
+    },
+    "coca-cola-2l": {
+        "name": "Coca-Cola 2L", "size": 2, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/coca-cola-coke-pet-bottle-2l",
+        },
+    },
+    "coca-cola-zero-2l": {
+        "name": "Coca-Cola Zero Sugar 2L", "size": 2, "unit": "L",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/coca-cola-zero-sugar-2l-pet-soda.html",
+        },
+    },
+    "dormans-decaf-100g": {
+        "name": "Dormans Decaffeinated Instant Coffee 100g", "size": 1, "unit": "pc",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/dormans-decaffenated-instant-100gm",
+        },
+    },
+    "dormans-instant-100g": {
+        "name": "Dormans Instant Coffee 100g", "size": 1, "unit": "pc",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/dormans-100g-instant-coffee.html",
+        },
+    },
+    "menengai-cream-bar-800g": {
+        "name": "Menengai Cream Washing Bar 800g", "size": 1, "unit": "pc",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/menengai-cream-washing-bar-800g",
         },
     },
     "dove-cotton-wool-400g": {
@@ -51,16 +155,96 @@ PRODUCTS = {
         "name": "Mika Dry Iron 1200W MDIR562", "size": 1, "unit": "pc",
         "sellers": {
             "Naivas": "https://www.naivas.online/mika-dry-iron-crmc-1200w-mdir562",
-            "Foodplus": "https://foodplus.co.ke/mika-mdir562-dry-iron-ceramic-plate.html",
         },
     },
-    # Single-store products so far (need a matching link from the other store):
-    #  Naivas only:   Ndovu Maize Meal 2kg, Mt Kenya UHT Milk 500ml, Menengai
-    #                 Cream Bar 800g, Coca-Cola 2L, Ajab Home Baking Flour 2kg,
-    #                 Sunrice Basmati 5kg, Brookside Butter SALTED 500g,
-    #                 Dormans DECAF Instant 100g, Fresh Fri 20L
-    #  Foodplus only: Soko Maize Meal 2kg, Brookside Butter UNSALTED 500g,
-    #                 Coca-Cola ZERO 2L, Dormans Instant Coffee 100g
+    "mikachi-dry-iron-mdir318": {
+        "name": "Mikachi Dry Iron MDIR318", "size": 1, "unit": "pc",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/mikachi-dry-iron-mdir318",
+        },
+    },
+    "philips-acp620-pedestal-fan": {
+        "name": "Philips ACP620 Pedestal Fan (Black)", "size": 1, "unit": "pc",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/philips-acp620-01-pedestal-fan-black.html",
+        },
+    },
+    "brookside-natural-lala-1l": {
+        "name": "Brookside Natural Lala", "size": 1, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/brookside-natural-lala-1l",
+            "Foodplus": "https://foodplus.co.ke/brookside-1l-natural-lala-bottle-6161107151775.html",
+        },
+    },
+    "dove-invigorating-cream-75ml": {
+        "name": "Dove Invigorating Cream 75ml", "size": 1, "unit": "pc",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/dove-invigorating-cream-75ml",
+            "Foodplus": "https://foodplus.co.ke/dove-75ml-bc-invigorating.html",
+        },
+    },
+    "monster-energy-500ml": {
+        "name": "Monster Energy Original 500ml", "size": 0.5, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/monster-energy-original-500ml",
+            "Foodplus": "https://foodplus.co.ke/monster-500ml-energy-drink-5060896626567.html",
+        },
+    },
+    "monster-ultra-white-500ml-naivas": {
+        "name": "Monster Ultra White 500ml", "size": 0.5, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/monster-ultra-white-500ml",
+        },
+    },
+    "monster-ultra-500ml-foodplus": {
+        "name": "Monster Energy Ultra 500ml", "size": 0.5, "unit": "L",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/monster-500ml-energy-ultra-5060896626703.html",
+        },
+    },
+    "brookside-sweet-lala-1l": {
+        "name": "Brookside Sweet Lala", "size": 1, "unit": "L",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/brookside-sweet-lala-1ltr-btl",
+        },
+    },
+    "brookside-natural-lala-500ml": {
+        "name": "Brookside Natural Lala", "size": 0.5, "unit": "L",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/brookside-500ml-natural-lala-bottle.html",
+        },
+    },
+    "brookside-bubblebum-250ml-6pk": {
+        "name": "Brookside Bubblebum Flavoured Milk 250ml x6", "size": 1, "unit": "pack",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/brookside-250ml-bubblebum-6pk-flavoured-milk.html",
+        },
+    },
+    "vaseline-petroleum-jelly-240ml": {
+        "name": "Vaseline Pure Petroleum Jelly 240ml", "size": 1, "unit": "pc",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/vaseline-original-pure-petroleum-jelly-240ml-",
+        },
+    },
+    "vaseline-petroleum-jelly-250ml": {
+        "name": "Vaseline Original Petroleum Jelly 250ml", "size": 1, "unit": "pc",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/vaseline-250ml-blueseal-original-pjelly.html",
+        },
+    },
+    "vaseline-aloe-soothe-400ml": {
+        "name": "Vaseline Aloe Soothe Lotion 400ml", "size": 1, "unit": "pc",
+        "sellers": {
+            "Naivas": "https://www.naivas.online/vaseline-aloe-soothe-400-ml",
+        },
+    },
+    "vaseline-aloe-soothe-200ml": {
+        "name": "Vaseline Aloe Soothe Lotion 200ml", "size": 1, "unit": "pc",
+        "sellers": {
+            "Foodplus": "https://foodplus.co.ke/vaseline-200ml-aloe-soothe-intensive-care-lotion.html",
+        },
+    },
+    # Add more products here, same shape as above.
 }
 
 HEADERS = {"User-Agent": "SwipePricesBot/0.2 (contact: you@example.com)"}
@@ -182,6 +366,44 @@ def save(db, key, p, seller, url, price):
     db.execute("INSERT INTO price_history VALUES (?,?,?,?)", (key, seller, price, now))
 
 
+def read_listing(html, base_url):
+    """Find product cards on a search/category page: [(name, url, price), ...].
+    A card is the smallest block around a link that also holds a KES price."""
+    soup = BeautifulSoup(html, "html.parser")
+    found = {}
+    for a in soup.find_all("a", href=True):
+        name = a.get_text(" ", strip=True)
+        if len(name) < 4 or name.lower().startswith(("http", "view", "shop")):
+            continue
+        url = urljoin(base_url, a["href"]).split("#")[0]
+        node = a
+        for _ in range(5):
+            node = node.parent
+            if node is None:
+                break
+            text = node.get_text(" ", strip=True)
+            m = re.search(r"(?:KES|KSh)\s*([\d,]+(?:\.\d+)?)", text, re.I)
+            if m:
+                if (len(text) < 400 and len(node.find_all("a")) <= 3
+                        and len(re.findall(r"KES|KSh", text, re.I)) <= 3):
+                    found.setdefault(url, (name, url, float(m.group(1).replace(",", ""))))
+                break
+    return list(found.values())
+
+
+def probe(url):
+    """Test a listing page: python swipe_prices.py probe <url>"""
+    r = requests.get(url, headers=HEADERS, timeout=60)
+    os.makedirs("debug", exist_ok=True)
+    with open("debug/probe.html", "w", encoding="utf-8") as f:
+        f.write(r.text)
+    items = read_listing(r.text, url)
+    print(f"status {r.status_code}, {len(r.text):,} bytes, KES mentions: {len(re.findall('KES', r.text))}")
+    print(f"products found: {len(items)}")
+    for name, link, price in items[:10]:
+        print(f"  {price:>8,.0f}  {name[:45]}")
+
+
 def export_json(db, path="prices.json"):
     """Save the latest prices to a file the swipe page can read."""
     products = []
@@ -247,4 +469,7 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    if len(sys.argv) >= 3 and sys.argv[1] == "probe":
+        probe(sys.argv[2])
+    else:
+        run()
