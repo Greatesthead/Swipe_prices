@@ -2,111 +2,114 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Swipe to decide</title>
-<meta name="claude:search" content="A swipe game for grocery shopping in Kenya. Each card shows one product with its price at two supermarkets, Naivas and Foodplus; swipe left or right to pick where you’d buy, and see how much you saved. Looks like yellow supermarket shelf price tags. Also called a price comparison game.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grocery Price Compare</title>
 <style>
-:root{--bg:#f3f1ea;--ink:#14213d;--muted:#5b6478;--card:#fff;--tag:#f7d63a;--tagink:#14213d;--good:#1b7f4b;--bad:#b3261e;--line:#d9d5c7;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151f;--ink:#f1efe6;--muted:#9aa3b5;--card:#1a2130;--tag:#f7d63a;--tagink:#14213d;--good:#5fd391;--bad:#ff8a80;--line:#2c364a}}
-:root[data-theme="dark"]{--bg:#10151f;--ink:#f1efe6;--muted:#9aa3b5;--card:#1a2130;--tag:#f7d63a;--tagink:#14213d;--good:#5fd391;--bad:#ff8a80;--line:#2c364a}
+:root{--bg:#f5f4ef;--ink:#14213d;--muted:#5b6478;--card:#fff;--line:#dcd8ca;--tag:#f7d63a;--tagink:#14213d;--good:#1b7f4b;--btn:#14213d;--btnink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#10151f;--ink:#f1efe6;--muted:#9aa3b5;--card:#1a2130;--line:#2c364a;--good:#5fd391;--btn:#f7d63a;--btnink:#14213d}}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.4 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;max-width:480px;margin:0 auto;padding:14px 16px;overflow:hidden}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-h1{font:700 26px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
-#saved{font-weight:600;color:var(--good)}
-#prog{color:var(--muted);font-size:14px;margin:4px 0 12px}
-#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
-.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;touch-action:pan-y;user-select:none;cursor:grab;transition:transform .2s}
-.card.drag{transition:none}
-.name{font:700 28px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
-.size{color:var(--muted);margin:2px 0 16px}
-.tags{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tag{background:var(--tag);color:var(--tagink);border:0;border-radius:6px;padding:12px 10px 14px;text-align:left;font:inherit;cursor:pointer;position:relative;border-bottom:4px solid rgba(0,0,0,.25)}
-.tag:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.store{font-weight:600;font-size:15px}
-.price{font:700 38px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:6px 0 2px}
-.price small{font-size:16px;margin-right:3px}
-.unit{font-size:13px;opacity:.8}
-.hint{text-align:center;color:var(--muted);font-size:14px;margin-top:14px}
-#msg{min-height:44px;text-align:center;font-weight:600;padding-top:10px}
-#msg.good{color:var(--good)} #msg.bad{color:var(--bad)}
-.end{text-align:center}
-.end .big{font:700 56px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--good);margin:8px 0}
-button.again{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:12px 20px;font:600 16px Barlow,sans-serif;margin-top:14px;cursor:pointer}
-.note{color:var(--muted);font-size:13px;text-align:center;padding:8px 0}
-@media (prefers-reduced-motion:reduce){.card{transition:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:20px;margin:0 0 8px}
+#q{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+main{padding:16px 16px 90px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:860px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pic{position:relative;display:block;aspect-ratio:1;background:var(--line);color:var(--muted);font-size:42px;font-weight:700}
+.pic span{position:absolute;inset:0;display:grid;place-items:center}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.n{font-weight:600;color:var(--ink);text-decoration:none;line-height:1.2}
+.s,.m{color:var(--muted);font-size:13px}
+.pr{font-size:20px;font-weight:700}
+.cmp{margin-top:auto;padding-top:6px;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.pill{display:inline-block;background:var(--tag);color:var(--tagink);border-radius:5px;padding:1px 7px;font-size:12px;font-weight:700}
+a.back{display:inline-block;margin-bottom:12px;color:var(--ink)}
+.detail{display:grid;gap:18px}
+@media(min-width:700px){.detail{grid-template-columns:320px 1fr}}
+.detail .pic{border-radius:12px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.row .pr{font-size:22px}
+.btn{background:var(--btn);color:var(--btnink);text-decoration:none;font-weight:600;border-radius:8px;padding:9px 14px;white-space:nowrap}
+.save{color:var(--good);font-weight:600;margin:6px 0 14px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}
+td.win{background:rgba(27,127,75,.15);font-weight:700}
+td img{width:80px;height:80px;object-fit:contain;background:#fff}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px;background:var(--bg);border-top:1px solid var(--line);display:none}
+#bar .btn{display:block;text-align:center}
+footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
-<header><h1>Swipe to decide</h1><span id="saved">Saved KES 0</span></header>
-<div id="prog"></div>
-<div id="stage"></div>
-<div id="msg" aria-live="polite"></div>
-<div class="note" id="note">Loading prices…</div>
+<header><div class="wrap"><h1>Grocery Price Compare</h1><input id="q" type="search" placeholder="Search products, e.g. milk, oil" aria-label="Search products"></div></header>
+<main class="wrap" id="app">Loading prices…</main>
+<div id="bar"><a class="btn" href="#compare" id="cbtn">Compare</a></div>
+<footer id="note"></footer>
 <script>
-var P=[];
-var i=0,saved=0,picks={},busy=false,cur;
-var stage=document.getElementById("stage"),msg=document.getElementById("msg"),prog=document.getElementById("prog"),sv=document.getElementById("saved");
-function fmt(n){return n.toLocaleString("en-KE",{maximumFractionDigits:0})}
-function show(){
-  busy=false;msg.textContent="";msg.className="";
-  if(i>=P.length){return end()}
-  var p=P[i];cur=p.o.slice();if(Math.random()<.5)cur.reverse();
-  prog.textContent="Card "+(i+1)+" of "+P.length;
-  var h='<div class="card" id="card"><h2 class="name">'+p.n+'</h2><p class="size">'+p.s+'</p><div class="tags">';
-  cur.forEach(function(o,k){
-    h+='<button class="tag" data-k="'+k+'"><div class="store">'+o[0]+'</div><div class="price"><small>KES</small>'+fmt(o[1])+'</div><div class="unit">'+(p.u?fmt(o[1]/p.q)+" per "+p.u:"&nbsp;")+'</div></button>';
-  });
-  h+='</div><div class="hint">Swipe left or right, or tap a price tag</div></div>';
-  stage.innerHTML=h;
-  var c=document.getElementById("card"),x0=null,dx=0;
-  c.querySelectorAll(".tag").forEach(function(b){b.onclick=function(){choose(+b.dataset.k)}});
-  c.onpointerdown=function(e){x0=e.clientX;dx=0;c.classList.add("drag");c.setPointerCapture(e.pointerId)};
-  c.onpointermove=function(e){if(x0===null)return;dx=e.clientX-x0;c.style.transform="translateX("+dx+"px) rotate("+dx/25+"deg)"};
-  c.onpointerup=function(){if(x0===null)return;x0=null;c.classList.remove("drag");
-    if(Math.abs(dx)>80){choose(dx<0?0:1,dx)}else{c.style.transform=""}};
-}
-function choose(k,dx){
-  if(busy)return;busy=true;
-  var p=P[i],pick=cur[k],other=cur[1-k],diff=other[1]-pick[1];
-  picks[pick[0]]=(picks[pick[0]]||0)+1;
-  var c=document.getElementById("card");
-  c.style.transform="translateX("+((dx||(k?1:-1))>0?120:-120)+"%) rotate("+((dx||(k?1:-1))>0?12:-12)+"deg)";c.style.opacity=".2";
-  if(diff>0){saved+=diff;msg.className="good";msg.textContent=pick[0]+" is KES "+fmt(diff)+" cheaper. Good pick."}
-  else if(diff<0){msg.className="bad";msg.textContent=other[0]+" was KES "+fmt(-diff)+" cheaper."}
-  else{msg.textContent="Same price at both stores."}
-  sv.textContent="Saved KES "+fmt(saved);
-  setTimeout(function(){i++;show()},1100);
-}
-function end(){
-  prog.textContent="All cards done";
-  var s=Object.keys(picks).map(function(k){return k+": "+picks[k]}).join(", ");
-  stage.innerHTML='<div class="card end"><h2 class="name">Your total saving</h2><div class="big">KES '+fmt(saved)+'</div><p class="size">Picks: '+s+'</p><button class="again" id="again">Play again</button></div>';
-  document.getElementById("again").onclick=function(){i=0;saved=0;picks={};sv.textContent="Saved KES 0";show()};
-}
+var D=[],sel=[],app=document.getElementById("app"),q=document.getElementById("q");
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function kes(n){return "KES "+Math.round(n).toLocaleString("en-KE")}
+function meas(p){return p.unit==="L"||p.unit==="kg"}
+function size(p){return meas(p)?p.size+" "+p.unit:""}
+function per(p,o){return meas(p)?kes(o.price/p.size)+" per "+p.unit:""}
+function ago(t){var h=Math.round((Date.now()-new Date(t))/36e5);return h<1?"just now":h<48?h+" h ago":Math.round(h/24)+" days ago"}
+function pic(p){return '<span>'+esc(p.name.charAt(0))+'</span>'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'')}
+function find(k){return D.filter(function(p){return p.key===k})[0]}
 
-function load(){
-  fetch("prices.json?v="+Date.now()).then(function(r){return r.json()}).then(function(d){
-    P=d.products.filter(function(p){return p.offers.length>=2}).map(function(p){
-      var measured=(p.unit==="L"||p.unit==="kg");
-      return {n:p.name,s:measured?p.size+" "+p.unit:"",u:measured?p.unit:null,q:p.size,
-        o:p.offers.map(function(o){return [o.seller,o.price]})};
-    });
-    var t=new Date(d.updated_at);
-    document.getElementById("note").textContent="Prices from Naivas and Foodplus, updated "+t.toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"})+". Branch prices can differ.";
-    if(!P.length){prog.textContent="No products with two prices yet";return}
-    show();
-  }).catch(function(){
-    prog.textContent="Couldn’t load prices.json";
-    document.getElementById("note").textContent="Open this page from its GitHub Pages link, not as a file.";
-  });
+function list(){
+  var t=q.value.trim().toLowerCase();
+  var items=D.filter(function(p){return p.name.toLowerCase().indexOf(t)>-1});
+  if(!items.length){app.innerHTML="<p>No products match “"+esc(q.value)+"”.</p>";return}
+  app.innerHTML='<div class="grid">'+items.map(function(p){
+    var c=p.offers[0],n=p.offers.length;
+    return '<article class="card"><a class="pic" href="#p='+esc(p.key)+'">'+pic(p)+'</a><div class="b"><a class="n" href="#p='+esc(p.key)+'">'+esc(p.name)+'</a><div class="s">'+esc(size(p))+'</div><div class="pr">'+kes(c.price)+'</div><div class="m">'+(n>1?'Cheapest at '+esc(c.seller)+' · '+n+' stores':'<span class="pill">Only at '+esc(c.seller)+'</span>')+'</div><label class="cmp"><input type="checkbox" data-k="'+esc(p.key)+'"'+(sel.indexOf(p.key)>-1?" checked":"")+'> Compare</label></div></article>'}).join("")+'</div>';
+  app.querySelectorAll("input[data-k]").forEach(function(c){c.onchange=function(){
+    var k=c.dataset.k,i=sel.indexOf(k);
+    if(c.checked){if(sel.length>=4){c.checked=false;alert("Compare up to 4 products.");return}sel.push(k)}else if(i>-1)sel.splice(i,1);
+    bar();}});
 }
-load();
+function bar(){var b=document.getElementById("bar");b.style.display=sel.length>=2&&(!location.hash||location.hash==="#")?"block":"none";document.getElementById("cbtn").textContent="Compare "+sel.length+" products"}
+function detail(k){
+  var p=find(k);if(!p){location.hash="";return}
+  var o=p.offers,hi=o[o.length-1],lo=o[0],sv=hi.price-lo.price;
+  app.innerHTML='<a class="back" href="#">← All products</a><div class="detail"><div class="pic">'+pic(p)+'</div><div><h2 style="margin:0">'+esc(p.name)+'</h2><div class="s">'+esc(size(p))+'</div>'
+  +(sv>0?'<div class="save">Save '+kes(sv)+' ('+Math.round(sv/hi.price*100)+'%) at '+esc(lo.seller)+'</div>':(o.length>1?'<div class="save">Same price at every store</div>':'<div class="save" style="color:var(--muted)">Only one store lists this so far</div>'))
+  +o.map(function(x,i){return '<div class="row"><div><div><b>'+esc(x.seller)+'</b> '+(i===0&&o.length>1&&sv>0?'<span class="pill">Cheapest</span>':'')+'</div><div class="pr">'+kes(x.price)+'</div><div class="m">'+esc(per(p,x))+' Updated '+ago(x.updated_at)+'</div></div><a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Go to store</a></div>'}).join("")
+  +'</div></div>';
+  window.scrollTo(0,0);
+}
+function compare(){
+  var ps=sel.map(find).filter(Boolean);
+  if(ps.length<2){location.hash="";return}
+  var stores=[];ps.forEach(function(p){p.offers.forEach(function(o){if(stores.indexOf(o.seller)<0)stores.push(o.seller)})});
+  var h='<a class="back" href="#">← All products</a><div class="tw"><table><tr><th></th>'+ps.map(function(p){return '<th><a href="#p='+esc(p.key)+'" style="color:inherit">'+esc(p.name)+'</a></th>'}).join("")+'</tr>';
+  h+='<tr><th>Photo</th>'+ps.map(function(p){return '<td>'+(p.image?'<img src="'+esc(p.image)+'" alt="" referrerpolicy="no-referrer">':"")+'</td>'}).join("")+'</tr>';
+  h+='<tr><th>Size</th>'+ps.map(function(p){return '<td>'+esc(size(p)||"–")+'</td>'}).join("")+'</tr>';
+  stores.forEach(function(s){h+='<tr><th>'+esc(s)+'</th>'+ps.map(function(p){
+    var o=p.offers.filter(function(x){return x.seller===s})[0];
+    if(!o)return '<td>–</td>';
+    return '<td class="'+(o.price===p.offers[0].price&&p.offers.length>1?"win":"")+'">'+kes(o.price)+'<div class="m">'+esc(per(p,o))+'</div></td>'}).join("")+'</tr>'});
+  app.innerHTML=h+'</table></div><p class="m">Green marks the cheapest store for each product.</p>';
+}
+function route(){
+  var h=location.hash;
+  if(h.indexOf("#p=")===0)detail(decodeURIComponent(h.slice(3)));
+  else if(h==="#compare")compare();
+  else list();
+  bar();
+}
+q.oninput=function(){if(location.hash&&location.hash!=="#")location.hash="";else route()};
+window.onhashchange=route;
+fetch("prices.json?v="+Date.now()).then(function(r){return r.json()}).then(function(d){
+  D=d.products.map(function(p){p.offers.sort(function(a,b){return a.price-b.price});return p});
+  document.getElementById("note").textContent="Prices collected from Naivas and Foodplus, updated "+ago(d.updated_at)+". Prices and stock can differ by branch, so check the store before you buy.";
+  route();
+}).catch(function(){app.textContent="Couldn’t load prices. Please try again later."});
 </script>
 </body>
 </html>
