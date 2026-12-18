@@ -3,15 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grocery Price Compare</title>
+<title>Bei Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f4f8fa">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bei Radar">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#f5f4ef;--ink:#14213d;--muted:#5b6478;--card:#fff;--line:#dcd8ca;--tag:#f7d63a;--tagink:#14213d;--good:#1b7f4b;--btn:#14213d;--btnink:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#10151f;--ink:#f1efe6;--muted:#9aa3b5;--card:#1a2130;--line:#2c364a;--good:#5fd391;--btn:#f7d63a;--btnink:#14213d}}
+:root{--bg:#f4f8fa;--ink:#01172b;--muted:#5a6b78;--card:#ffffff;--line:#d9e4ea;--tag:#15cbce;--tagink:#01172b;--good:#0b7a4b;--btn:#01172b;--btnink:#ffffff;--brandteal:#08868b}
+@media (prefers-color-scheme:dark){:root{--bg:#07131c;--ink:#e8f3f5;--muted:#8fa5b3;--card:#0f2230;--line:#1f3a4b;--good:#5fd391;--btn:#15cbce;--btnink:#01172b;--brandteal:#15cbce}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px}
 .wrap{max-width:960px;margin:0 auto}
-h1{font-size:20px;margin:0 0 8px}
+.brand{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 22px/1 Poppins,system-ui,sans-serif}.brand b{color:var(--brandteal)}
 .chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted)}
 #q{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 main{padding:16px 16px 90px}
@@ -47,7 +55,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Grocery Price Compare</h1><input id="q" type="search" placeholder="Search products, e.g. milk, oil" aria-label="Search products"><label class="chk"><input type="checkbox" id="multi"> Only products sold at 2+ stores</label></div></header>
+<header><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 class="brand"><svg width="40" height="34" viewBox="60 84 420 352" aria-hidden="true"><defs><mask id="bm" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="520"><rect width="520" height="520" fill="#fff"/><path d="M214 134 H270 A52 52 0 0 1 270 238 H214 Z" fill="#000"/></mask></defs><g mask="url(#bm)" fill="none" stroke="#15cbce" stroke-width="20"><g transform="rotate(-16 270 304)"><ellipse cx="270" cy="304" rx="200" ry="58"/></g></g><path fill-rule="evenodd" fill="currentColor" d="M150 96 H292 C352 96 388 128 388 180 C388 214 372 238 348 250 C384 262 408 292 408 334 C408 394 366 424 300 424 H150 Z M214 134 H270 A52 52 0 0 1 270 238 H214 Z M214 274 H290 A39 39 0 0 1 290 352 H214 Z"/><g transform="rotate(-16 270 304)"><path d="M70 304 A200 58 0 0 0 470 304" fill="none" stroke="#15cbce" stroke-width="20"/></g><path fill="#15cbce" d="M264 234 C234 204 234 192 234 174 A30 30 0 1 1 294 174 C294 192 294 204 264 234 Z"/><circle cx="264" cy="174" r="11" fill="#ffffff"/></svg><span>Bei <b>Radar</b></span></h1><button id="inst" class="btn" style="display:none;border:0;cursor:pointer">Install app</button></div><input id="q" type="search" placeholder="Search products, e.g. milk, oil" aria-label="Search products"><label class="chk"><input type="checkbox" id="multi"> Only products sold at 2+ stores</label></div></header>
 <main class="wrap" id="app">Loading prices…</main>
 <div id="bar"><a class="btn" href="#compare" id="cbtn">Compare</a></div>
 <footer id="note"></footer>
@@ -114,6 +122,10 @@ fetch("prices.json?v="+Date.now()).then(function(r){return r.json()}).then(funct
   document.getElementById("note").textContent="Prices collected from Naivas and Foodplus, updated "+ago(d.updated_at)+". Prices and stock can differ by branch, so check the store before you buy.";
   route();
 }).catch(function(){app.textContent="Couldn’t load prices. Please try again later."});
+var dp=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;document.getElementById("inst").style.display="inline-block"});
+document.getElementById("inst").onclick=function(){if(dp){dp.prompt();dp=null;this.style.display="none"}};
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 </script>
 </body>
 </html>
