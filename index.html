@@ -21,6 +21,9 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .wrap{max-width:960px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 22px/1 Poppins,system-ui,sans-serif}.brand b{color:var(--brandteal)}
 .chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;font-size:14px;cursor:pointer}
+.cats button.on{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
 #q{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 main{padding:16px 16px 90px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -55,7 +58,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font
 </style>
 </head>
 <body>
-<header><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 class="brand"><svg width="40" height="34" viewBox="60 84 420 352" aria-hidden="true"><defs><mask id="bm" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="520"><rect width="520" height="520" fill="#fff"/><path d="M214 134 H270 A52 52 0 0 1 270 238 H214 Z" fill="#000"/></mask></defs><g mask="url(#bm)" fill="none" stroke="#15cbce" stroke-width="20"><g transform="rotate(-16 270 304)"><ellipse cx="270" cy="304" rx="200" ry="58"/></g></g><path fill-rule="evenodd" fill="currentColor" d="M150 96 H292 C352 96 388 128 388 180 C388 214 372 238 348 250 C384 262 408 292 408 334 C408 394 366 424 300 424 H150 Z M214 134 H270 A52 52 0 0 1 270 238 H214 Z M214 274 H290 A39 39 0 0 1 290 352 H214 Z"/><g transform="rotate(-16 270 304)"><path d="M70 304 A200 58 0 0 0 470 304" fill="none" stroke="#15cbce" stroke-width="20"/></g><path fill="#15cbce" d="M264 234 C234 204 234 192 234 174 A30 30 0 1 1 294 174 C294 192 294 204 264 234 Z"/><circle cx="264" cy="174" r="11" fill="#ffffff"/></svg><span>Bei <b>Radar</b></span></h1><button id="inst" class="btn" style="display:none;border:0;cursor:pointer">Install app</button></div><input id="q" type="search" placeholder="Search products, e.g. milk, oil" aria-label="Search products"><label class="chk"><input type="checkbox" id="multi"> Only products sold at 2+ stores</label></div></header>
+<header><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 class="brand"><svg width="40" height="34" viewBox="60 84 420 352" aria-hidden="true"><defs><mask id="bm" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="520"><rect width="520" height="520" fill="#fff"/><path d="M214 134 H270 A52 52 0 0 1 270 238 H214 Z" fill="#000"/></mask></defs><g mask="url(#bm)" fill="none" stroke="#15cbce" stroke-width="20"><g transform="rotate(-16 270 304)"><ellipse cx="270" cy="304" rx="200" ry="58"/></g></g><path fill-rule="evenodd" fill="currentColor" d="M150 96 H292 C352 96 388 128 388 180 C388 214 372 238 348 250 C384 262 408 292 408 334 C408 394 366 424 300 424 H150 Z M214 134 H270 A52 52 0 0 1 270 238 H214 Z M214 274 H290 A39 39 0 0 1 290 352 H214 Z"/><g transform="rotate(-16 270 304)"><path d="M70 304 A200 58 0 0 0 470 304" fill="none" stroke="#15cbce" stroke-width="20"/></g><path fill="#15cbce" d="M264 234 C234 204 234 192 234 174 A30 30 0 1 1 294 174 C294 192 294 204 264 234 Z"/><circle cx="264" cy="174" r="11" fill="#ffffff"/></svg><span>Bei <b>Radar</b></span></h1><button id="inst" class="btn" style="display:none;border:0;cursor:pointer">Install app</button></div><input id="q" type="search" placeholder="Search products, e.g. milk, oil" aria-label="Search products"><label class="chk"><input type="checkbox" id="multi"> Only products sold at 2+ stores</label><div class="cats" id="cats"></div></div></header>
 <main class="wrap" id="app">Loading prices…</main>
 <div id="bar"><a class="btn" href="#compare" id="cbtn">Compare</a></div>
 <footer id="note"></footer>
@@ -68,12 +71,33 @@ function size(p){return meas(p)?p.size+" "+p.unit:""}
 function per(p,o){return meas(p)?kes(o.price/p.size)+" per "+p.unit:""}
 function ago(t){var h=Math.round((Date.now()-new Date(t))/36e5);return h<1?"just now":h<48?h+" h ago":Math.round(h/24)+" days ago"}
 function pic(p){return '<span>'+esc(p.name.charAt(0))+'</span>'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'')}
+var cat="All";
+var RULES=[
+["Electronics & appliances",/\b(iron|fan|blender|kettle|toaster|cooker|microwave|fridge|heater|tv|phone|mika|mikachi|philips)\b/],
+["Personal care",/(vaseline|lotion|jelly|lipcare|lip therapy|shampoo|conditioner|toothpaste|toothbrush|deodorant|cotton wool|sanitary|diaper|nappies|razor|body wash|\bdove\b|nivea|colgate|petroleum)/],
+["Household",/(detergent|washing|\bomo\b|ariel|sunlight|menengai|dishwash|bleach|\bjik\b|tissue|toilet|cleaner|harpic|\bvim\b|soap|foil)/],
+["Drinks",/(soda|coca|cola|fanta|sprite|juice|energy|monster|water|pepsi|tonic|malt|squash)/],
+["Milk & dairy",/(milk|lala|yoghurt|yogurt|butter|cheese|brookside|\bdaima\b|\blato\b)/],
+["Flour & maize meal",/(flour|maize meal|unga|ugali|\batta\b)/],
+["Rice, pasta & grains",/(rice|basmati|pishori|beans|lentil|ndengu|oats|cereal|pasta|spaghetti|noodles)/],
+["Cooking oil & fats",/(\boil\b|cooking fat|margarine|ghee|fresh fri|blueband|kimbo|\brina\b|salit)/],
+["Sugar & sweeteners",/(sugar|sweetener|honey)/],
+["Tea & coffee",/(\btea\b|coffee|dormans|nescafe|cocoa|\bmilo\b|ceylon|chai)/],
+["Bread & bakery",/(bread|\bbun|cake|biscuit|cookie|scone)/]];
+function catOf(name){var n=name.toLowerCase();for(var i=0;i<RULES.length;i++)if(RULES[i][1].test(n))return RULES[i][0];return "Other"}
+function chips(){
+  var el=document.getElementById("cats"),counts={};
+  D.forEach(function(p){counts[p.category]=(counts[p.category]||0)+1});
+  var order=["All"].concat(RULES.map(function(r){return r[0]}),["Other"]).filter(function(c){return c==="All"||counts[c]});
+  el.innerHTML=order.map(function(c){return '<button data-c="'+esc(c)+'"'+(c===cat?' class="on"':'')+'>'+esc(c)+' ('+(c==="All"?D.length:counts[c])+')</button>'}).join("");
+  el.querySelectorAll("button").forEach(function(b){b.onclick=function(){cat=b.dataset.c;chips();list()}});
+}
 function find(k){return D.filter(function(p){return p.key===k})[0]}
 
 function list(){
   var t=q.value.trim().toLowerCase();
   var multi=document.getElementById("multi").checked;
-  var items=D.filter(function(p){return p.name.toLowerCase().indexOf(t)>-1&&(!multi||p.offers.length>1)});
+  var items=D.filter(function(p){return p.name.toLowerCase().indexOf(t)>-1&&(!multi||p.offers.length>1)&&(cat==="All"||p.category===cat)});
   items.sort(function(a,b){return (b.offers.length>1)-(a.offers.length>1)||a.name.localeCompare(b.name)});
   if(!items.length){app.innerHTML="<p>No products match.</p>";return}
   app.innerHTML='<p class="m">'+items.length+' products</p><div class="grid">'+items.map(function(p){
@@ -108,7 +132,9 @@ function compare(){
   app.innerHTML=h+'</table></div><p class="m">Green marks the cheapest store for each product.</p>';
 }
 function route(){
-  var h=location.hash;
+  var h=location.hash,onList=!(h.indexOf("#p=")===0||h==="#compare");
+  document.getElementById("cats").style.display=onList?"flex":"none";
+  if(onList)chips();
   if(h.indexOf("#p=")===0)detail(decodeURIComponent(h.slice(3)));
   else if(h==="#compare")compare();
   else list();
@@ -118,7 +144,7 @@ q.oninput=function(){if(location.hash&&location.hash!=="#")location.hash="";else
 document.getElementById("multi").onchange=function(){if(location.hash&&location.hash!=="#")location.hash="";else route()};
 window.onhashchange=route;
 fetch("prices.json?v="+Date.now()).then(function(r){return r.json()}).then(function(d){
-  D=d.products.map(function(p){p.offers.sort(function(a,b){return a.price-b.price});return p});
+  D=d.products.map(function(p){p.offers.sort(function(a,b){return a.price-b.price});p.category=catOf(p.name);return p});
   document.getElementById("note").textContent="Prices collected from Naivas and Foodplus, updated "+ago(d.updated_at)+". Prices and stock can differ by branch, so check the store before you buy.";
   route();
 }).catch(function(){app.textContent="Couldn’t load prices. Please try again later."});
