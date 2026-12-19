@@ -13,7 +13,8 @@ import re
 import sys
 import sqlite3
 import time
-from urllib.parse import urljoin
+from urllib import robotparser
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from datetime import datetime, timezone
 
 import requests
@@ -373,13 +374,19 @@ NOISE_TEXT = re.compile(
     r"out of stock|kes|ksh)\b|\d+\s*days?\b|(new|sale|off|hot|promo|\d+%\s*off)\s*$)", re.I)
 
 
+def good_name(t):
+    """A link text that looks like a product name (not a path, price or button)."""
+    return (len(t) >= 6 and not NOISE_LINK.match(t) and not PRICE_RE.search(t)
+            and not t.startswith(("/", "http")))
+
+
 def card_name(node, link_text):
     """Best guess at the product name inside a card."""
-    if len(link_text) >= 6 and not NOISE_LINK.match(link_text):
+    if good_name(link_text):
         return link_text
     for a in node.find_all("a", href=True):          # a link that carries the name
         t = a.get_text(" ", strip=True)
-        if len(t) >= 6 and not NOISE_LINK.match(t) and not PRICE_RE.search(t):
+        if good_name(t):
             return t
     best = ""
     for t in node.stripped_strings:                   # else the longest plain line
@@ -391,29 +398,40 @@ def card_name(node, link_text):
     return best
 
 
+def original_image(url):
+    """Next.js wraps pictures as /_next/image?url=<real image>&w=3840; use the real one."""
+    if "/_next/image" in url:
+        real = parse_qs(urlparse(url).query).get("url")
+        if real:
+            return unquote(real[0])
+    return url
+
+
 def card_image(node, base_url):
     """First real picture inside a product card (skips lazy-load placeholders)."""
     for img in node.find_all("img"):
         for attr in ("src", "data-src", "data-lazy-src", "data-original"):
             v = img.get(attr)
             if v and not v.startswith("data:"):
-                return urljoin(base_url, v)
+                return original_image(urljoin(base_url, v))
         v = (img.get("srcset") or "").split(" ")[0]
         if v and not v.startswith("data:"):
-            return urljoin(base_url, v)
+            return original_image(urljoin(base_url, v))
     return None
 
 
 PRICE_RE = re.compile(
-    r"(?:(?:KES|KSh)\s*([\d,]+(?:\.\d+)?))|(?:([\d,]+(?:\.\d+)?)\s*(?:KES|KSh))", re.I)
+    r"(?:(?:KES|KSh)\s*([\d,]+(?:\.\d+)?))|(?:([\d,]+(?:\.\d+)?)\s*KSh)", re.I)
+OUT_RE = re.compile(r"out of stock|sold out", re.I)
 BAD_LINKS = ("wishlist", "compare", "cart", "checkout", "login", "account")
 
 
 def read_listing(html, base_url):
     """Find product cards on a search/category page: [(name, url, price), ...].
     A card is the smallest block around a link that also holds a price.
-    Handles 'KES 350' (Naivas) and '450.00 KSh' (Foodplus); the first price in a
-    card is the current one, so sale prices win over the crossed-out old price."""
+    Handles 'KES 350' (Naivas) and '450.00 KSh' (Foodplus). Stores list the old and
+    the sale price in different orders, so with two prices we take the lower one.
+    Cards marked out of stock are skipped."""
     soup = BeautifulSoup(html, "html.parser")
     found = {}
     for a in soup.find_all("a", href=True):
@@ -440,17 +458,47 @@ def read_listing(html, base_url):
                          and not any(w in x["href"].lower() for w in BAD_LINKS)}
                 if (len(text) < 600 and len(links) <= 2
                         and len(PRICE_RE.findall(text)) <= 4):
+                    if OUT_RE.search(text):
+                        break
                     name = card_name(node, link_text)
                     if name:
-                        price = float((m.group(1) or m.group(2)).replace(",", ""))
+                        prices = [float((x.group(1) or x.group(2)).replace(",", ""))
+                                  for x in PRICE_RE.finditer(text)]
+                        price = min(prices[:2])
                         found.setdefault(url, (" ".join(name.split()), url, price,
                                                card_image(node, base_url)))
                 break
     return list(found.values())
 
 
+UA_TOKEN = "SwipePricesBot"
+_robots = {}
+
+
+def allowed(url):
+    """True if the site's robots.txt lets our bot fetch this page. A missing
+    robots.txt means allowed; a refused or unreachable one means we stay away."""
+    p = urlparse(url)
+    base = f"{p.scheme}://{p.netloc}"
+    if base not in _robots:
+        rp = robotparser.RobotFileParser()
+        try:
+            r = requests.get(base + "/robots.txt", headers=HEADERS, timeout=20)
+            if r.status_code == 200:
+                rp.parse(r.text.splitlines())
+            elif r.status_code in (401, 403) or r.status_code >= 500:
+                rp.parse(["User-agent: *", "Disallow: /"])
+            else:
+                rp.parse([])
+        except requests.RequestException:
+            rp.parse(["User-agent: *", "Disallow: /"])
+        _robots[base] = rp
+    return _robots[base].can_fetch(UA_TOKEN, url)
+
+
 def probe(url):
     """Test a listing page: python swipe_prices.py probe <url>"""
+    print(f"robots.txt allows this page: {allowed(url)}")
     r = requests.get(url, headers=HEADERS, timeout=60)
     os.makedirs("debug", exist_ok=True)
     with open("debug/probe.html", "w", encoding="utf-8") as f:
@@ -492,7 +540,31 @@ SEARCH_URLS = {
     "Naivas": "https://www.naivas.online/search?q={q}",
     "Foodplus": "https://foodplus.co.ke/catalogsearch/result/?q={q}",
 }
-EXTRA_LISTINGS = [("Foodplus", "https://foodplus.co.ke/vaseline")]
+CS = "https://cleanshelf.online/shop?category_slug="
+WM = "https://www.woolmattfurniture.co.ke/category/"
+# (store, page address, how many result pages to read; pages need a store that supports &page=N)
+EXTRA_LISTINGS = [
+    ("Foodplus", "https://foodplus.co.ke/vaseline", 1),
+    ("Cleanshelf", CS + "dairy-products", 3), ("Cleanshelf", CS + "oils-salt", 2),
+    ("Cleanshelf", CS + "flour-sugar", 3), ("Cleanshelf", CS + "dry-foods", 3),
+    ("Cleanshelf", CS + "beverages", 2), ("Cleanshelf", CS + "soft-drinks", 3),
+    ("Cleanshelf", CS + "breads-spreads", 2), ("Cleanshelf", CS + "butter-2", 1),
+    ("Cleanshelf", CS + "pastry-fresh-foods", 2), ("Cleanshelf", CS + "snacks-confectionery", 2),
+    ("Cleanshelf", CS + "soaps-detergents", 2), ("Cleanshelf", CS + "household-hygiene-products", 2),
+    ("Cleanshelf", CS + "personal-care", 2), ("Cleanshelf", CS + "cosmetics", 2),
+    ("Cleanshelf", CS + "small-domestic-appliances", 1),
+    # Woolmatt Furniture (Nakuru): furniture and home decor
+    ("Woolmatt", WM + "sofa-sets", 1), ("Woolmatt", WM + "recliners", 1),
+    ("Woolmatt", WM + "office-chairs", 1), ("Woolmatt", WM + "office-desks", 1),
+    ("Woolmatt", WM + "dining-sets", 1), ("Woolmatt", WM + "beds", 1),
+    ("Woolmatt", WM + "wardrobes", 1), ("Woolmatt", WM + "coffee-tables", 1),
+    ("Woolmatt", WM + "tv-stands-wall-units", 1), ("Woolmatt", WM + "home-decor", 1),
+]
+# Not listed on the site: alcohol, tobacco and similar age-restricted goods.
+RESTRICTED = re.compile(
+    r"\b(beer|lager|stout|ale|whisk(e)?y|vodka|gin|rum|brandy|cognac|tequila|wine|champagne|"
+    r"liqueur|spirits?|cider|cigarettes?|tobacco|condoms?|tusker|guinness|heineken|smirnoff|"
+    r"johnnie walker|jameson|hennessy|bond 7|chrome)\b", re.I)
 
 STOP = {"the", "and", "of", "with", "pack", "pk", "btl", "bottle", "pouch", "pet",
         "tin", "lotion", "milk", "drink", "icon"}
@@ -558,11 +630,16 @@ def nice_name(name):
 def collect_catalog(db):
     manual = {u.split("?")[0].rstrip("/") for p in PRODUCTS.values()
               for u in p["sellers"].values()}
-    listings = [(st, tpl.format(q=requests.utils.quote(t)))
+    listings = [(st, tpl.format(q=requests.utils.quote(t)), 1)
                 for t in SEARCH_TERMS for st, tpl in SEARCH_URLS.items()]
-    listings += EXTRA_LISTINGS
+    for st, url, pages in EXTRA_LISTINGS:
+        for n in range(1, pages + 1):
+            listings.append((st, url if n == 1 else url + ("&" if "?" in url else "?") + f"page={n}", 1))
     per_store = {}
-    for store, url in listings:
+    for store, url, _ in listings:
+        if not allowed(url):
+            print(f"SKIP {store}: robots.txt does not allow {url}")
+            continue
         try:
             html = requests.get(url, headers=HEADERS, timeout=30).text
         except requests.RequestException as e:
@@ -572,7 +649,8 @@ def collect_catalog(db):
         print(f"LIST {store}: {len(items):>3} products  {url}")
         bucket = per_store.setdefault(store, {})
         for it in items:
-            if it[1].split("?")[0].rstrip("/") not in manual and it[2] > 0:
+            if (it[1].split("?")[0].rstrip("/") not in manual and it[2] > 0
+                    and not RESTRICTED.search(it[0])):
                 bucket.setdefault(it[1], it)
         time.sleep(DELAY_SECONDS)
     clusters = pair_up({st: list(b.values()) for st, b in per_store.items()})
@@ -599,6 +677,9 @@ def run():
 
     for key, p in PRODUCTS.items():
         for seller, url in p["sellers"].items():
+            if not allowed(url):
+                print(f"SKIP {seller} / {key}: robots.txt does not allow {url}")
+                continue
             try:
                 html = requests.get(url, headers=HEADERS, timeout=20).text
             except requests.RequestException as e:
