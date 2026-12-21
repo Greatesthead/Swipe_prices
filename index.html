@@ -75,6 +75,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font
 .thumb{width:64px;flex:none;border-radius:8px;overflow:hidden;font-size:24px}
 .info{flex:1;min-width:0}.qty{display:flex;align-items:center;gap:8px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
+.fld{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin-top:6px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 @media (prefers-reduced-motion:reduce){.drawer{transition:none}}
 </style>
@@ -88,6 +89,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font
 <a href="#">All products</a>
 <a href="#savings">Biggest savings</a>
 <a href="#list">My list <span id="lcount" class="pill2">0</span></a>
+<a href="#account"><span id="acctLabel">Sign in</span></a>
 <a href="#stores">Stores</a>
 <a href="#about">About</a>
 <button id="dInst" style="display:none">Install app</button>
@@ -98,6 +100,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font
 <main class="wrap" id="app">Loading prices…</main>
 <div id="bar"><a class="btn" href="#compare" id="cbtn">Compare</a></div>
 <footer id="note"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.78.0/dist/umd/supabase.js"></script>
 <script>
 var D=[],sel=[],app=document.getElementById("app"),q=document.getElementById("q");
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -135,7 +138,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var ALL=[],myList=load("bei_list",{}),off=load("bei_off",[]);
 function toast(t){var el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.opacity=0},1800)}
 function lcount(){var n=0;for(var k in myList)n+=myList[k];document.getElementById("lcount").textContent=n}
-function addList(k){myList[k]=(myList[k]||0)+1;store("bei_list",myList);lcount();toast("Added to your list")}
+function addList(k){myList[k]=(myList[k]||0)+1;store("bei_list",myList);lcount();pushItem(k);toast("Added to your list")}
 function bindAdd(){app.querySelectorAll("button[data-add]").forEach(function(b){b.onclick=function(){addList(b.dataset.add)}})}
 function applyStores(){
   D=ALL.map(function(p){var c={};for(var x in p)c[x]=p[x];c.offers=p.offers.filter(function(o){return off.indexOf(o.seller)<0});return c}).filter(function(p){return p.offers.length});
@@ -191,8 +194,8 @@ function mylist(){
   h+='<div class="acts"><button class="mini big" id="shareL">Share list</button><button class="mini big" id="clearL" style="background:none;color:var(--ink)">Clear list</button></div>';
   app.innerHTML=h;window.scrollTo(0,0);
   app.querySelectorAll("button[data-q]").forEach(function(b){b.onclick=function(){
-    var k=b.dataset.q;myList[k]=(myList[k]||0)+(+b.dataset.d);if(myList[k]<=0)delete myList[k];store("bei_list",myList);lcount();mylist()}});
-  document.getElementById("clearL").onclick=function(){myList={};store("bei_list",myList);lcount();mylist()};
+    var k=b.dataset.q;myList[k]=(myList[k]||0)+(+b.dataset.d);if(myList[k]<=0)delete myList[k];store("bei_list",myList);lcount();pushItem(k);mylist()}});
+  document.getElementById("clearL").onclick=function(){myList={};store("bei_list",myList);lcount();pushClear();mylist()};
   document.getElementById("shareL").onclick=function(){
     var t=listText(items,mix);
     if(navigator.share){navigator.share({text:t}).catch(function(){})}
@@ -210,7 +213,7 @@ function storesPage(){
   app.querySelectorAll("input[data-s]").forEach(function(c){c.onchange=function(){
     var s=c.dataset.s,i=off.indexOf(s);
     if(!c.checked){if(off.length>=names.length-1){c.checked=true;toast("Keep at least one store on");return}if(i<0)off.push(s)}else if(i>-1)off.splice(i,1);
-    store("bei_off",off);applyStores();cat="All";toast(c.checked?s+" included":s+" hidden")}});
+    store("bei_off",off);applyStores();cat="All";pushPrefs();toast(c.checked?s+" included":s+" hidden")}});
 }
 
 function about(){
@@ -219,6 +222,75 @@ function about(){
   +'<p>Prices are collected once a day from each store’s public website. The footer shows when they were last updated. Prices and stock can differ by branch, so check the store before you buy.</p>'
   +'<p>Products are matched by name and size. If a pair looks wrong, such as different pack sizes, don’t rely on it.</p>'
   +'<p>Your list and store choices are saved on this device only. There is no account yet.</p>';
+}
+var SB_URL="https://zzgrciipzozyqithznzo.supabase.co",SB_KEY="sb_publishable_vzHEWvi7xG0APCYAx_Q8LA_55wsamG9";   /* publishable key: safe to be public, data is protected by row-level security */
+var sb=null,user=null,acct={step:"email",email:""};
+function initAuth(){
+  if(!SB_URL||!SB_KEY)return;
+  if(!window.supabase){
+    if(initAuth.tried)return;initAuth.tried=true;
+    var s=document.createElement("script");s.src="https://unpkg.com/@supabase/supabase-js@2.78.0/dist/umd/supabase.js";
+    s.onload=initAuth;document.head.appendChild(s);return;
+  }
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.getSession().then(function(r){setUser(r.data&&r.data.session?r.data.session.user:null)});
+  sb.auth.onAuthStateChange(function(ev,s){setUser(s?s.user:null)});
+}
+function setUser(u){
+  var changed=(u&&u.id)!==(user&&user.id);user=u;
+  document.getElementById("acctLabel").textContent=user?"Account":"Sign in";
+  if(changed){if(user)syncDown();else if(location.hash==="#account")route()}
+}
+function quiet(p){if(p&&p.then)p.then(function(){},function(){})}
+function pushItem(k){if(!sb||!user)return;var q=myList[k];quiet(q>0?sb.from("user_lists").upsert({user_id:user.id,key:k,qty:q}):sb.from("user_lists").delete().eq("key",k))}
+function pushClear(){if(sb&&user)quiet(sb.from("user_lists").delete().eq("user_id",user.id))}
+function pushPrefs(){if(sb&&user)quiet(sb.from("user_prefs").upsert({user_id:user.id,off_stores:off}))}
+function syncDown(){
+  sb.from("user_lists").select("key,qty").then(function(r){
+    if(r.error)return;
+    var merged={};(r.data||[]).forEach(function(x){merged[x.key]=x.qty});
+    for(var k in myList)merged[k]=Math.max(merged[k]||0,myList[k]);
+    myList=merged;store("bei_list",myList);lcount();
+    var rows=Object.keys(myList).map(function(k){return {user_id:user.id,key:k,qty:myList[k]}});
+    if(rows.length)quiet(sb.from("user_lists").upsert(rows));
+    route();
+  });
+  sb.from("user_prefs").select("off_stores").maybeSingle().then(function(r){
+    if(r.error)return;
+    if(r.data&&r.data.off_stores){off=r.data.off_stores;store("bei_off",off);applyStores()}else pushPrefs();
+    route();
+  });
+}
+function accountPage(){
+  var h=back()+'<h2 style="margin:0 0 8px">Account</h2>';
+  if(!SB_URL||!SB_KEY){app.innerHTML=h+'<p>Sign-in isn’t set up yet. Your list is saved on this device.</p>';return}
+  if(!sb){app.innerHTML=h+'<p>Sign-in couldn’t load. Check your connection and refresh the page.</p>';return}
+  if(user){
+    app.innerHTML=h+'<p>Signed in as <b>'+esc(user.email)+'</b>.</p><p class="m">Your list and store choices now sync across your devices.</p><div class="acts"><button class="mini big" id="out">Sign out</button></div>';
+    document.getElementById("out").onclick=function(){sb.auth.signOut().then(function(){toast("Signed out")})};
+    return;
+  }
+  if(acct.step==="code"){
+    app.innerHTML=h+'<p>We emailed a code to <b>'+esc(acct.email)+'</b>. Enter it below.</p><input id="code" class="fld" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from the email" aria-label="Code from the email"><div class="acts"><button class="mini big" id="verify">Sign in</button><button class="mini big" id="other" style="background:none;color:var(--ink)">Use a different email</button></div>';
+    document.getElementById("verify").onclick=function(){
+      var t=document.getElementById("code").value.replace(/\D/g,"");
+      if(t.length<6){toast("Enter the code from the email");return}
+      sb.auth.verifyOtp({email:acct.email,token:t,type:"email"}).then(function(r){
+        if(r.error){toast("That code didn’t work. Try again.");return}
+        acct={step:"email",email:""};toast("Signed in")});
+    };
+    document.getElementById("other").onclick=function(){acct={step:"email",email:""};accountPage()};
+    return;
+  }
+  app.innerHTML=h+'<p>Sign in to keep your list and store choices on every device. We’ll email you a code, so there’s no password to remember.</p><input id="mail" class="fld" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email address"><div class="acts"><button class="mini big" id="send">Email me a code</button></div>';
+  document.getElementById("send").onclick=function(){
+    var e=document.getElementById("mail").value.trim();
+    if(!/^\S+@\S+\.\S+$/.test(e)){toast("Enter a valid email");return}
+    this.disabled=true;
+    sb.auth.signInWithOtp({email:e,options:{shouldCreateUser:true}}).then(function(r){
+      if(r.error){toast(r.error.message||"Couldn’t send the code");accountPage();return}
+      acct={step:"code",email:e};accountPage()});
+  };
 }
 function find(k){return D.filter(function(p){return p.key===k})[0]}
 
@@ -261,7 +333,7 @@ function compare(){
   app.innerHTML=h+'</table></div><p class="m">Green marks the cheapest store for each product.</p>';
 }
 function route(){
-  var h=location.hash,view=h.indexOf("#p=")===0?"p":({"#compare":"compare","#savings":"savings","#list":"list","#stores":"stores","#about":"about"})[h]||"home";
+  var h=location.hash,view=h.indexOf("#p=")===0?"p":({"#compare":"compare","#savings":"savings","#list":"list","#stores":"stores","#about":"about","#account":"account"})[h]||"home";
   document.getElementById("cats").style.display=view==="home"?"flex":"none";
   if(view==="home")chips();
   if(view==="p")detail(decodeURIComponent(h.slice(3)));
@@ -270,6 +342,7 @@ function route(){
   else if(view==="list")mylist();
   else if(view==="stores")storesPage();
   else if(view==="about")about();
+  else if(view==="account")accountPage();
   else list();
   drawer.querySelectorAll("a").forEach(function(a){var t=a.getAttribute("href");a.classList.toggle("cur",(view==="home"&&t==="#")||t===h)});
   bar();
@@ -289,6 +362,7 @@ function showInst(){document.getElementById("inst").style.display="inline-block"
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;showInst()});
 function doInst(){if(dp){dp.prompt();dp=null;document.getElementById("inst").style.display="none";document.getElementById("dInst").style.display="none"}}
 document.getElementById("inst").onclick=doInst;document.getElementById("dInst").onclick=doInst;
+initAuth();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 </script>
 </body>
