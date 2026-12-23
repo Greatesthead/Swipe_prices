@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bei Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f4f8fa">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bei Radar">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f8fa;--ink:#01172b;--muted:#5a6b78;--card:#ffffff;--line:#d9e4ea;--tag:#15cbce;--tagink:#01172b;--good:#0b7a4b;--btn:#01172b;--btnink:#ffffff;--brandteal:#08868b}
+@media (prefers-color-scheme:dark){:root{--bg:#07131c;--ink:#e8f3f5;--muted:#8fa5b3;--card:#0f2230;--line:#1f3a4b;--good:#5fd391;--btn:#15cbce;--btnink:#01172b;--brandteal:#15cbce}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px}
+.wrap{max-width:960px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 22px/1 Poppins,system-ui,sans-serif}.brand b{color:var(--brandteal)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;font-size:14px;cursor:pointer}
+.cats button.on{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+#q{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+main{padding:16px 16px 90px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:860px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pic{position:relative;display:block;aspect-ratio:1;background:var(--line);color:var(--muted);font-size:42px;font-weight:700}
+.pic span{position:absolute;inset:0;display:grid;place-items:center}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.n{font-weight:600;color:var(--ink);text-decoration:none;line-height:1.2}
+.s,.m{color:var(--muted);font-size:13px}
+.pr{font-size:20px;font-weight:700}
+.cmp{margin-top:auto;padding-top:6px;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.pill{display:inline-block;background:var(--tag);color:var(--tagink);border-radius:5px;padding:1px 7px;font-size:12px;font-weight:700}
+a.back{display:inline-block;margin-bottom:12px;color:var(--ink)}
+.detail{display:grid;gap:18px}
+@media(min-width:700px){.detail{grid-template-columns:320px 1fr}}
+.detail .pic{border-radius:12px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.row .pr{font-size:22px}
+.btn{background:var(--btn);color:var(--btnink);text-decoration:none;font-weight:600;border-radius:8px;padding:9px 14px;white-space:nowrap}
+.save{color:var(--good);font-weight:600;margin:6px 0 14px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px;background:var(--card)}
+table.t{min-width:0}table.t th,table.t td{padding:8px}
+th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}
+td.win{background:rgba(27,127,75,.15);font-weight:700}
+td img{width:80px;height:80px;object-fit:contain;background:#fff}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px;background:var(--bg);border-top:1px solid var(--line);display:none}
+#bar .btn{display:block;text-align:center}
+footer{max-width:960px;margin:0 auto;padding:0 16px 90px;color:var(--muted);font-size:13px}
+
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.top .brand{margin:0;flex:1}
+.ib{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;display:none}.scrim.on{display:block}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,85vw);background:var(--card);color:var(--ink);z-index:20;transform:translateX(-102%);visibility:hidden;transition:transform .25s,visibility .25s;display:flex;flex-direction:column;padding:16px;box-shadow:2px 0 18px rgba(0,0,0,.25);overflow-y:auto}
+.drawer.open{transform:none;visibility:visible}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700;font-size:18px}
+.drawer nav{display:flex;flex-direction:column;gap:4px}
+.drawer nav a,.drawer nav button{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;color:var(--ink);text-decoration:none;font:inherit;background:none;border:0;cursor:pointer;text-align:left;width:100%}
+.drawer nav a.cur{background:var(--line);font-weight:600}
+.drawer nav a:hover,.drawer nav button:hover{background:var(--line)}
+.pill2{background:var(--tag);color:var(--tagink);border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;min-width:22px;text-align:center}
+.dfoot{margin-top:auto;font-size:12px;color:var(--muted)}.dlinks{margin-top:6px}.dfoot a{color:var(--muted)}
+.mini{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.mini.big{margin:8px 0;padding:8px 14px;font-size:15px;background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.cmp label{display:flex;gap:6px;align-items:center}.cmp{justify-content:space-between}
+.thumb{width:64px;flex:none;border-radius:8px;overflow:hidden;font-size:24px}
+.info{flex:1;min-width:0}.qty{display:flex;align-items:center;gap:8px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
+.fld{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin-top:6px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="top"><button id="menuBtn" class="ib" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 class="brand"><svg width="40" height="34" viewBox="60 84 420 352" aria-hidden="true"><defs><mask id="bm" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="520"><rect width="520" height="520" fill="#fff"/><path d="M214 134 H270 A52 52 0 0 1 270 238 H214 Z" fill="#000"/></mask></defs><g mask="url(#bm)" fill="none" stroke="#15cbce" stroke-width="20"><g transform="rotate(-16 270 304)"><ellipse cx="270" cy="304" rx="200" ry="58"/></g></g><path fill-rule="evenodd" fill="currentColor" d="M150 96 H292 C352 96 388 128 388 180 C388 214 372 238 348 250 C384 262 408 292 408 334 C408 394 366 424 300 424 H150 Z M214 134 H270 A52 52 0 0 1 270 238 H214 Z M214 274 H290 A39 39 0 0 1 290 352 H214 Z"/><g transform="rotate(-16 270 304)"><path d="M70 304 A200 58 0 0 0 470 304" fill="none" stroke="#15cbce" stroke-width="20"/></g><path fill="#15cbce" d="M264 234 C234 204 234 192 234 174 A30 30 0 1 1 294 174 C294 192 294 204 264 234 Z"/><circle cx="264" cy="174" r="11" fill="#ffffff"/></svg><span>Bei <b>Radar</b></span></h1><button id="inst" class="btn" style="display:none;border:0;cursor:pointer">Install app</button></div><input id="q" type="search" placeholder="Search products, e.g. milk, oil" aria-label="Search products"><label class="chk"><input type="checkbox" id="multi"> Only products sold at 2+ stores</label><div class="cats" id="cats"></div></div></header>
+<div id="scrim" class="scrim"></div>
+<aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+<div class="dhead"><span>Menu</span><button id="menuClose" class="ib" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<nav>
+<a href="#">All products</a>
+<a href="#savings">Biggest savings</a>
+<a href="#list">My list <span id="lcount" class="pill2">0</span></a>
+<a href="#account"><span id="acctLabel">Sign in</span></a>
+<a href="#stores">Stores</a>
+<a href="#about">About</a>
+<button id="dInst" style="display:none">Install app</button>
+</nav>
+<p class="dfoot" id="dfoot"></p>
+<p class="dfoot dlinks"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+</aside>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<main class="wrap" id="app">Loading prices…</main>
+<div id="bar"><a class="btn" href="#compare" id="cbtn">Compare</a></div>
+<footer id="note"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.78.0/dist/umd/supabase.js"></script>
+<script>
+var D=[],sel=[],app=document.getElementById("app"),q=document.getElementById("q");
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function kes(n){return "KES "+Math.round(n).toLocaleString("en-KE")}
+function meas(p){return (p.unit==="L"||p.unit==="kg")&&p.size>=0.1}
+function size(p){return meas(p)?p.size+" "+p.unit:""}
+function per(p,o){return meas(p)?kes(o.price/p.size)+" per "+p.unit:""}
+function ago(t){var h=Math.round((Date.now()-new Date(t))/36e5);return h<1?"just now":h<48?h+" h ago":Math.round(h/24)+" days ago"}
+function pic(p){return '<span>'+esc(p.name.charAt(0))+'</span>'+(p.image?'<img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'')}
+var cat="All";
+var RULES=[
+["Electronics & appliances",/\b(iron|fan|blender|kettle|toaster|cooker|microwave|fridge|heater|tv|phone|mika|mikachi|philips)\b/],
+["Furniture & home",/(sofa|recliner|\bchairs?\b|stool|\bdesks?\b|wardrobe|dining (set|table)|coffee table|bedside|\bbeds?\b(?!\s*(sheet|cover|linen))|mattress|cabinet|wall unit|tv stand|\bvases?\b|swing|furniture|workstation|sideboard|bookcase|dressing table)/],
+["Personal care",/(vaseline|lotion|jelly|lipcare|lip therapy|shampoo|conditioner|toothpaste|toothbrush|deodorant|cotton wool|sanitary|diaper|nappies|razor|body wash|\bdove\b|nivea|colgate|petroleum)/],
+["Household",/(detergent|washing|\bomo\b|ariel|sunlight|menengai|dishwash|bleach|\bjik\b|tissue|toilet|cleaner|harpic|\bvim\b|soap|foil)/],
+["Drinks",/(soda|coca|cola|fanta|sprite|juice|energy|monster|water|pepsi|tonic|malt|squash)/],
+["Milk & dairy",/(milk|lala|yoghurt|yogurt|butter|cheese|brookside|\bdaima\b|\blato\b)/],
+["Flour & maize meal",/(flour|maize meal|unga|ugali|\batta\b)/],
+["Rice, pasta & grains",/(rice|basmati|pishori|beans|lentil|ndengu|oats|cereal|pasta|spaghetti|noodles)/],
+["Cooking oil & fats",/(\boil\b|cooking fat|margarine|ghee|fresh fri|blueband|kimbo|\brina\b|salit)/],
+["Sugar & sweeteners",/(sugar|sweetener|honey)/],
+["Tea & coffee",/(\btea\b|coffee|dormans|nescafe|cocoa|\bmilo\b|ceylon|chai)/],
+["Bread & bakery",/(bread|\bbun|cake|biscuit|cookie|scone)/]];
+function catOf(name){var n=name.toLowerCase();for(var i=0;i<RULES.length;i++)if(RULES[i][1].test(n))return RULES[i][0];return "Other"}
+function chips(){
+  var el=document.getElementById("cats"),counts={};
+  D.forEach(function(p){counts[p.category]=(counts[p.category]||0)+1});
+  var order=["All"].concat(RULES.map(function(r){return r[0]}),["Other"]).filter(function(c){return c==="All"||counts[c]});
+  el.innerHTML=order.map(function(c){return '<button data-c="'+esc(c)+'"'+(c===cat?' class="on"':'')+'>'+esc(c)+' ('+(c==="All"?D.length:counts[c])+')</button>'}).join("");
+  el.querySelectorAll("button").forEach(function(b){b.onclick=function(){cat=b.dataset.c;chips();list()}});
+}
+
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var ALL=[],myList=load("bei_list",{}),off=load("bei_off",[]);
+function toast(t){var el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.opacity=0},1800)}
+function lcount(){var n=0;for(var k in myList)n+=myList[k];document.getElementById("lcount").textContent=n}
+function addList(k){myList[k]=(myList[k]||0)+1;store("bei_list",myList);lcount();pushItem(k);toast("Added to your list")}
+function bindAdd(){app.querySelectorAll("button[data-add]").forEach(function(b){b.onclick=function(){addList(b.dataset.add)}})}
+function applyStores(){
+  D=ALL.map(function(p){var c={};for(var x in p)c[x]=p[x];c.offers=p.offers.filter(function(o){return off.indexOf(o.seller)<0});return c}).filter(function(p){return p.offers.length});
+}
+var drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim"),mb=document.getElementById("menuBtn");
+function menu(open){
+  drawer.classList.toggle("open",open);scrim.classList.toggle("on",open);
+  drawer.setAttribute("aria-hidden",open?"false":"true");mb.setAttribute("aria-expanded",open?"true":"false");
+  document.body.style.overflow=open?"hidden":"";
+  if(open){var a=drawer.querySelector("a");if(a)a.focus()}else mb.focus();
+}
+mb.onclick=function(){menu(true)};
+document.getElementById("menuClose").onclick=function(){menu(false)};
+scrim.onclick=function(){menu(false)};
+drawer.querySelectorAll("a").forEach(function(a){a.onclick=function(){menu(false)}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")menu(false)});
+lcount();
+
+function back(){return '<a class="back" href="#">← All products</a>'}
+function lineRow(p,right){return '<div class="row"><a class="pic thumb" href="#p='+esc(p.key)+'">'+pic(p)+'</a><div class="info"><a class="n" href="#p='+esc(p.key)+'">'+esc(p.name)+'</a><div class="s">'+esc(size(p))+'</div>'+right+'</div></div>'}
+
+function savings(){
+  var rows=D.filter(function(p){return p.offers.length>1}).map(function(p){
+    var lo=p.offers[0],hi=p.offers[p.offers.length-1];return {p:p,lo:lo,hi:hi,gap:hi.price-lo.price,pct:(hi.price-lo.price)/hi.price}
+  }).filter(function(r){return r.gap>0&&r.pct<=0.6});
+  rows.sort(function(a,b){return b.pct-a.pct});rows=rows.slice(0,30);
+  if(!rows.length){app.innerHTML=back()+'<h2 style="margin:0 0 8px">Biggest savings</h2><p>No price gaps to show yet.</p>';return}
+  app.innerHTML=back()+'<h2 style="margin:0 0 4px">Biggest savings</h2><p class="m">Products where stores differ most. Check the brand and size match before you buy: a very large gap can mean different pack sizes.</p>'
+  +rows.map(function(r){return lineRow(r.p,'<div class="m">'+esc(r.lo.seller)+' '+kes(r.lo.price)+' vs '+esc(r.hi.seller)+' '+kes(r.hi.price)+'</div><div class="save" style="margin:2px 0">Save '+kes(r.gap)+' ('+Math.round(r.pct*100)+'%)</div><button class="mini" data-add="'+esc(r.p.key)+'">+ List</button>')}).join("");
+  bindAdd();window.scrollTo(0,0);
+}
+
+function listText(items,mix){
+  var t="My Bei Radar list:\n"+items.map(function(x){var c=x.p.offers[0];return x.q+" × "+x.p.name+(size(x.p)?" ("+size(x.p)+")":"")+" — "+c.seller+" "+kes(c.price)}).join("\n");
+  return t+"\nTotal if bought where cheapest: "+kes(mix);
+}
+function mylist(){
+  var keys=Object.keys(myList).filter(function(k){return myList[k]>0});
+  var items=keys.map(function(k){return {p:find(k),q:myList[k]}}).filter(function(x){return x.p});
+  var hidden=keys.length-items.length,head=back()+'<h2 style="margin:0 0 8px">My list</h2>';
+  if(!items.length){app.innerHTML=head+'<p>Your list is empty. Tap <b>+ List</b> on any product to add it. The list is saved on this device.</p>'+(hidden?'<p class="m">'+hidden+' saved item(s) are hidden by your store settings.</p>':'');return}
+  var stores=[];items.forEach(function(x){x.p.offers.forEach(function(o){if(stores.indexOf(o.seller)<0)stores.push(o.seller)})});
+  var totals=stores.map(function(s){var t=0,n=0;items.forEach(function(x){var o=x.p.offers.filter(function(y){return y.seller===s})[0];if(o){t+=o.price*x.q;n++}});return {s:s,t:t,n:n}});
+  var full=totals.filter(function(t){return t.n===items.length}).sort(function(a,b){return a.t-b.t});
+  var mix=0;items.forEach(function(x){mix+=x.p.offers[0].price*x.q});
+  totals.sort(function(a,b){return b.n-a.n||a.t-b.t});
+  var h=head+items.map(function(x){var c=x.p.offers[0];return '<div class="row"><div class="info"><a class="n" href="#p='+esc(x.p.key)+'">'+esc(x.p.name)+'</a><div class="s">'+esc(size(x.p))+'</div><div class="m">Cheapest: '+esc(c.seller)+' '+kes(c.price)+' each</div></div><div class="qty"><button class="mini" data-q="'+esc(x.p.key)+'" data-d="-1" aria-label="One less">−</button><b>'+x.q+'</b><button class="mini" data-q="'+esc(x.p.key)+'" data-d="1" aria-label="One more">+</button></div></div>'}).join("");
+  h+='<h3 style="margin:18px 0 8px">Total by store</h3><div class="tw"><table class="t"><tr><th>Store</th><th>Has</th><th>Total</th></tr>'+totals.map(function(t){return '<tr><td>'+esc(t.s)+'</td><td>'+t.n+' of '+items.length+'</td><td class="'+(full.length&&t.s===full[0].s?'win':'')+'">'+kes(t.t)+(t.n<items.length?'<div class="m">without the rest</div>':'')+'</td></tr>'}).join("")+'</table></div>';
+  h+='<p style="margin:12px 0 4px"><b>Cheapest mix:</b> '+kes(mix)+' if you buy each item where it is cheapest.</p>';
+  if(full.length){var d=full[0].t-mix;h+='<p class="m" style="margin:0">Best single store: '+esc(full[0].s)+' at '+kes(full[0].t)+(d>0?'. The mix saves '+kes(d)+' more.':'.')+'</p>'}
+  else h+='<p class="m" style="margin:0">No single store has everything on your list.</p>';
+  if(hidden)h+='<p class="m">'+hidden+' saved item(s) are hidden by your store settings.</p>';
+  h+='<div class="acts"><button class="mini big" id="shareL">Share list</button><button class="mini big" id="clearL" style="background:none;color:var(--ink)">Clear list</button></div>';
+  app.innerHTML=h;window.scrollTo(0,0);
+  app.querySelectorAll("button[data-q]").forEach(function(b){b.onclick=function(){
+    var k=b.dataset.q;myList[k]=(myList[k]||0)+(+b.dataset.d);if(myList[k]<=0)delete myList[k];store("bei_list",myList);lcount();pushItem(k);mylist()}});
+  document.getElementById("clearL").onclick=function(){myList={};store("bei_list",myList);lcount();pushClear();mylist()};
+  document.getElementById("shareL").onclick=function(){
+    var t=listText(items,mix);
+    if(navigator.share){navigator.share({text:t}).catch(function(){})}
+    else if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast("List copied")},function(){toast("Couldn’t copy")})}
+    else toast("Sharing isn’t supported here");
+  };
+}
+
+function storesPage(){
+  var names=[],counts={};
+  ALL.forEach(function(p){p.offers.forEach(function(o){if(!(o.seller in counts)){counts[o.seller]=0;names.push(o.seller)}counts[o.seller]++})});
+  names.sort();
+  app.innerHTML=back()+'<h2 style="margin:0 0 4px">Stores</h2><p class="m">Choose which stores to include. Turn off stores you don’t shop at, and every page compares only the rest.</p>'
+  +names.map(function(s){return '<label class="row"><span><b>'+esc(s)+'</b><span class="m"> · '+counts[s]+(counts[s]===1?' product':' products')+'</span></span><input type="checkbox" data-s="'+esc(s)+'"'+(off.indexOf(s)<0?" checked":"")+'></label>'}).join("");
+  app.querySelectorAll("input[data-s]").forEach(function(c){c.onchange=function(){
+    var s=c.dataset.s,i=off.indexOf(s);
+    if(!c.checked){if(off.length>=names.length-1){c.checked=true;toast("Keep at least one store on");return}if(i<0)off.push(s)}else if(i>-1)off.splice(i,1);
+    store("bei_off",off);applyStores();cat="All";pushPrefs();toast(c.checked?s+" included":s+" hidden")}});
+}
+
+function about(){
+  app.innerHTML=back()+'<h2 style="margin:0 0 8px">About Bei Radar</h2>'
+  +'<p>Bei Radar compares prices for the same product across Kenyan stores, so you can see where it costs least before you go.</p>'
+  +'<p>Prices are collected once a day from each store’s public website. The footer shows when they were last updated. Prices and stock can differ by branch, so check the store before you buy.</p>'
+  +'<p>Products are matched by name and size. If a pair looks wrong, such as different pack sizes, don’t rely on it.</p>'
+  +'<p>Your list and store choices are saved on this device. Sign in to keep them on all your devices.</p>'
+  +'<p>Bei Radar is independent and is not affiliated with any store shown.</p>'
+  +'<p><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a></p>';
+}
+var SB_URL="https://zzgrciipzozyqithznzo.supabase.co",SB_KEY="sb_publishable_vzHEWvi7xG0APCYAx_Q8LA_55wsamG9";   /* publishable key: safe to be public, data is protected by row-level security */
+var sb=null,user=null,acct={step:"email",email:""};
+function initAuth(){
+  if(!SB_URL||!SB_KEY)return;
+  if(!window.supabase){
+    if(initAuth.tried)return;initAuth.tried=true;
+    var s=document.createElement("script");s.src="https://unpkg.com/@supabase/supabase-js@2.78.0/dist/umd/supabase.js";
+    s.onload=initAuth;document.head.appendChild(s);return;
+  }
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.getSession().then(function(r){setUser(r.data&&r.data.session?r.data.session.user:null)});
+  sb.auth.onAuthStateChange(function(ev,s){setUser(s?s.user:null)});
+}
+function setUser(u){
+  var changed=(u&&u.id)!==(user&&user.id);user=u;
+  document.getElementById("acctLabel").textContent=user?"Account":"Sign in";
+  if(changed){if(user)syncDown();else if(location.hash==="#account")route()}
+}
+function quiet(p){if(p&&p.then)p.then(function(){},function(){})}
+function pushItem(k){if(!sb||!user)return;var q=myList[k];quiet(q>0?sb.from("user_lists").upsert({user_id:user.id,key:k,qty:q}):sb.from("user_lists").delete().eq("key",k))}
+function pushClear(){if(sb&&user)quiet(sb.from("user_lists").delete().eq("user_id",user.id))}
+function pushPrefs(){if(sb&&user)quiet(sb.from("user_prefs").upsert({user_id:user.id,off_stores:off}))}
+function syncDown(){
+  sb.from("user_lists").select("key,qty").then(function(r){
+    if(r.error)return;
+    var merged={};(r.data||[]).forEach(function(x){merged[x.key]=x.qty});
+    for(var k in myList)merged[k]=Math.max(merged[k]||0,myList[k]);
+    myList=merged;store("bei_list",myList);lcount();
+    var rows=Object.keys(myList).map(function(k){return {user_id:user.id,key:k,qty:myList[k]}});
+    if(rows.length)quiet(sb.from("user_lists").upsert(rows));
+    route();
+  });
+  sb.from("user_prefs").select("off_stores").maybeSingle().then(function(r){
+    if(r.error)return;
+    if(r.data&&r.data.off_stores){off=r.data.off_stores;store("bei_off",off);applyStores()}else pushPrefs();
+    route();
+  });
+}
+function accountPage(){
+  var h=back()+'<h2 style="margin:0 0 8px">Account</h2>';
+  if(!SB_URL||!SB_KEY){app.innerHTML=h+'<p>Sign-in isn’t set up yet. Your list is saved on this device.</p>';return}
+  if(!sb){app.innerHTML=h+'<p>Sign-in couldn’t load. Check your connection and refresh the page.</p>';return}
+  if(user){
+    app.innerHTML=h+'<p>Signed in as <b>'+esc(user.email)+'</b>.</p><p class="m">Your list and store choices now sync across your devices.</p><div class="acts"><button class="mini big" id="out">Sign out</button></div><h3 style="margin:22px 0 6px">Your data</h3><p class="m">Erase your saved list and store choices from this device and from your account. To delete the account itself, see the <a href="privacy.html">Privacy Policy</a>.</p><button class="mini" id="wipe">Delete my saved data</button>';
+    document.getElementById("wipe").onclick=function(){
+      if(!confirm("Delete your saved list and store choices? This can't be undone."))return;
+      pushClear();quiet(sb.from("user_prefs").delete().eq("user_id",user.id));
+      myList={};store("bei_list",myList);off=[];store("bei_off",off);lcount();applyStores();cat="All";toast("Your saved data was deleted");
+    };
+    document.getElementById("out").onclick=function(){sb.auth.signOut().then(function(){toast("Signed out")})};
+    return;
+  }
+  if(acct.step==="code"){
+    app.innerHTML=h+'<p>We emailed a code to <b>'+esc(acct.email)+'</b>. Enter it below.</p><input id="code" class="fld" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from the email" aria-label="Code from the email"><div class="acts"><button class="mini big" id="verify">Sign in</button><button class="mini big" id="other" style="background:none;color:var(--ink)">Use a different email</button></div>';
+    document.getElementById("verify").onclick=function(){
+      var t=document.getElementById("code").value.replace(/\D/g,"");
+      if(t.length<6){toast("Enter the code from the email");return}
+      sb.auth.verifyOtp({email:acct.email,token:t,type:"email"}).then(function(r){
+        if(r.error){toast("That code didn’t work. Try again.");return}
+        acct={step:"email",email:""};toast("Signed in")});
+    };
+    document.getElementById("other").onclick=function(){acct={step:"email",email:""};accountPage()};
+    return;
+  }
+  app.innerHTML=h+'<p>Sign in to keep your list and store choices on every device. We’ll email you a code, so there’s no password to remember.</p><input id="mail" class="fld" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email address"><div class="acts"><button class="mini big" id="send">Email me a code</button></div><p class="m">By signing in you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>';
+  document.getElementById("send").onclick=function(){
+    var e=document.getElementById("mail").value.trim();
+    if(!/^\S+@\S+\.\S+$/.test(e)){toast("Enter a valid email");return}
+    this.disabled=true;
+    sb.auth.signInWithOtp({email:e,options:{shouldCreateUser:true}}).then(function(r){
+      if(r.error){toast(r.error.message||"Couldn’t send the code");accountPage();return}
+      acct={step:"code",email:e};accountPage()});
+  };
+}
+function find(k){return D.filter(function(p){return p.key===k})[0]}
+
+function list(){
+  var t=q.value.trim().toLowerCase();
+  var multi=document.getElementById("multi").checked;
+  var items=D.filter(function(p){return p.name.toLowerCase().indexOf(t)>-1&&(!multi||p.offers.length>1)&&(cat==="All"||p.category===cat)});
+  items.sort(function(a,b){return (b.offers.length>1)-(a.offers.length>1)||a.name.localeCompare(b.name)});
+  if(!items.length){app.innerHTML="<p>No products match.</p>";return}
+  app.innerHTML='<p class="m">'+items.length+' products</p><div class="grid">'+items.map(function(p){
+    var c=p.offers[0],n=p.offers.length;
+    return '<article class="card"><a class="pic" href="#p='+esc(p.key)+'">'+pic(p)+'</a><div class="b"><a class="n" href="#p='+esc(p.key)+'">'+esc(p.name)+'</a><div class="s">'+esc(size(p))+'</div><div class="pr">'+kes(c.price)+'</div><div class="m">'+(n>1?'Cheapest at '+esc(c.seller)+' · '+n+' stores':'<span class="pill">Only at '+esc(c.seller)+'</span>')+'</div><div class="cmp"><label><input type="checkbox" data-k="'+esc(p.key)+'"'+(sel.indexOf(p.key)>-1?" checked":"")+'> Compare</label><button class="mini" data-add="'+esc(p.key)+'">+ List</button></div></div></article>'}).join("")+'</div>';
+  app.querySelectorAll("input[data-k]").forEach(function(c){c.onchange=function(){
+    var k=c.dataset.k,i=sel.indexOf(k);
+    if(c.checked){if(sel.length>=4){c.checked=false;alert("Compare up to 4 products.");return}sel.push(k)}else if(i>-1)sel.splice(i,1);
+    bar();}});
+  bindAdd();
+}
+function bar(){var b=document.getElementById("bar");b.style.display=sel.length>=2&&(!location.hash||location.hash==="#")?"block":"none";document.getElementById("cbtn").textContent="Compare "+sel.length+" products"}
+function detail(k){
+  var p=find(k);if(!p){location.hash="";return}
+  var o=p.offers,hi=o[o.length-1],lo=o[0],sv=hi.price-lo.price;
+  app.innerHTML='<a class="back" href="#">← All products</a><div class="detail"><div class="pic">'+pic(p)+'</div><div><h2 style="margin:0">'+esc(p.name)+'</h2><div class="s">'+esc(size(p))+'</div><button class="mini big" data-add="'+esc(p.key)+'">Add to my list</button>'
+  +(sv>0?'<div class="save">Save '+kes(sv)+' ('+Math.round(sv/hi.price*100)+'%) at '+esc(lo.seller)+'</div>':(o.length>1?'<div class="save">Same price at every store</div>':'<div class="save" style="color:var(--muted)">Only one store lists this so far</div>'))
+  +o.map(function(x,i){return '<div class="row"><div><div><b>'+esc(x.seller)+'</b> '+(i===0&&o.length>1&&sv>0?'<span class="pill">Cheapest</span>':'')+'</div><div class="pr">'+kes(x.price)+'</div><div class="m">'+esc(per(p,x))+' Updated '+ago(x.updated_at)+'</div></div><a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Go to store</a></div>'}).join("")
+  +'</div></div>';
+  bindAdd();window.scrollTo(0,0);
+}
+function compare(){
+  var ps=sel.map(find).filter(Boolean);
+  if(ps.length<2){location.hash="";return}
+  var stores=[];ps.forEach(function(p){p.offers.forEach(function(o){if(stores.indexOf(o.seller)<0)stores.push(o.seller)})});
+  var h='<a class="back" href="#">← All products</a><div class="tw"><table><tr><th></th>'+ps.map(function(p){return '<th><a href="#p='+esc(p.key)+'" style="color:inherit">'+esc(p.name)+'</a></th>'}).join("")+'</tr>';
+  h+='<tr><th>Photo</th>'+ps.map(function(p){return '<td>'+(p.image?'<img src="'+esc(p.image)+'" alt="" referrerpolicy="no-referrer">':"")+'</td>'}).join("")+'</tr>';
+  h+='<tr><th>Size</th>'+ps.map(function(p){return '<td>'+esc(size(p)||"–")+'</td>'}).join("")+'</tr>';
+  stores.forEach(function(s){h+='<tr><th>'+esc(s)+'</th>'+ps.map(function(p){
+    var o=p.offers.filter(function(x){return x.seller===s})[0];
+    if(!o)return '<td>–</td>';
+    return '<td class="'+(o.price===p.offers[0].price&&p.offers.length>1?"win":"")+'">'+kes(o.price)+'<div class="m">'+esc(per(p,o))+'</div></td>'}).join("")+'</tr>'});
+  app.innerHTML=h+'</table></div><p class="m">Green marks the cheapest store for each product.</p>';
+}
+function route(){
+  var h=location.hash,view=h.indexOf("#p=")===0?"p":({"#compare":"compare","#savings":"savings","#list":"list","#stores":"stores","#about":"about","#account":"account"})[h]||"home";
+  document.getElementById("cats").style.display=view==="home"?"flex":"none";
+  if(view==="home")chips();
+  if(view==="p")detail(decodeURIComponent(h.slice(3)));
+  else if(view==="compare")compare();
+  else if(view==="savings")savings();
+  else if(view==="list")mylist();
+  else if(view==="stores")storesPage();
+  else if(view==="about")about();
+  else if(view==="account")accountPage();
+  else list();
+  drawer.querySelectorAll("a").forEach(function(a){var t=a.getAttribute("href");a.classList.toggle("cur",(view==="home"&&t==="#")||t===h)});
+  bar();
+}
+q.oninput=function(){if(location.hash&&location.hash!=="#")location.hash="";else route()};
+document.getElementById("multi").onchange=function(){if(location.hash&&location.hash!=="#")location.hash="";else route()};
+window.onhashchange=route;
+fetch("prices.json?v="+Date.now()).then(function(r){return r.json()}).then(function(d){
+  ALL=d.products.map(function(p){p.offers.sort(function(a,b){return a.price-b.price});p.category=catOf(p.name);return p});applyStores();
+  document.getElementById("dfoot").textContent="Prices updated "+ago(d.updated_at)+".";
+  var sn={};ALL.forEach(function(p){p.offers.forEach(function(o){sn[o.seller]=1})});var sl=Object.keys(sn).sort();var sj=sl.length>1?sl.slice(0,-1).join(", ")+" and "+sl[sl.length-1]:sl.join("");
+  document.getElementById("note").textContent="Prices collected from "+sj+", updated "+ago(d.updated_at)+". Prices and stock can differ by branch, so check the store before you buy.";
+  route();
+}).catch(function(){app.textContent="Couldn’t load prices. Please try again later."});
+var dp=null;
+function showInst(){document.getElementById("inst").style.display="inline-block";document.getElementById("dInst").style.display="flex"}
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;showInst()});
+function doInst(){if(dp){dp.prompt();dp=null;document.getElementById("inst").style.display="none";document.getElementById("dInst").style.display="none"}}
+document.getElementById("inst").onclick=doInst;document.getElementById("dInst").onclick=doInst;
+initAuth();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
